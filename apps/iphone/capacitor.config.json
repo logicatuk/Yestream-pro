@@ -1,0 +1,6 @@
+{
+  "appId": "com.yestream.player.ios",
+  "appName": "Yestream",
+  "webDir": "../../dist/apps/web",
+  "ios": { "allowsLinkPreview": false }
+}

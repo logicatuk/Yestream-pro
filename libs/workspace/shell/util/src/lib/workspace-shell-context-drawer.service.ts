@@ -48,7 +48,7 @@ export class WorkspaceShellContextDrawerService {
         const media =
             typeof window !== 'undefined' &&
             typeof window.matchMedia === 'function'
-                ? window.matchMedia('(max-width: 640px)')
+                ? window.matchMedia('(max-width: 640px), (max-height: 520px) and (max-width: 1024px)')
                 : null;
         if (media) {
             const onChange = (event: MediaQueryListEvent) => {

@@ -1,7 +1,10 @@
 @use '../../../../../ui/styles/app-controls' as controls;
 
 .xtream-content-gate {
+    flex: 1;
+    min-height: 0;
     display: grid;
+    align-items: safe center;
     gap: 16px;
     justify-items: center;
     padding: 24px;
@@ -9,10 +12,14 @@
     overflow-wrap: anywhere;
 }
 
-.xtream-content-gate__actions {
-    display: flex;
-    justify-content: center;
-}
-.xtream-content-gate__actions button {
+.retry-portal {
     @include controls.accent-button;
+}
+
+@media (max-height: 540px) {
+    .xtream-content-gate {
+        padding: 4px;
+        --error-empty-illustration-size: clamp(48px, 18vh, 90px);
+        --error-empty-max-width: 600px;
+    }
 }

@@ -223,3 +223,15 @@
         }
     }
 }
+
+@media (min-width: 681px) and (max-width: 1024px) and (max-height: 520px) {
+    .welcome-sources {
+        grid-template-columns: minmax(0, 3fr) minmax(220px, 2fr);
+        padding: 10px;
+        gap: 10px;
+    }
+
+    .welcome-sources .welcome-sources__grid {
+        grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+    }
+}

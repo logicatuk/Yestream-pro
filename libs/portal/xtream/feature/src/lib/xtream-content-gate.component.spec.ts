@@ -27,6 +27,7 @@ import { XtreamContentGateComponent } from './xtream-content-gate.component';
         <div class="mock-error">
             <span class="mock-error__title">{{ title() }}</span>
             <span class="mock-error__description">{{ description() }}</span>
+            <ng-content />
         </div>
     `,
 })

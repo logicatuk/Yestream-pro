@@ -481,17 +481,6 @@
         padding-right: 8px;
     }
 
-    .context-drawer-toggle {
-        display: inline-flex;
-        flex-shrink: 0;
-    }
-
-    // The history fallback must not cost a list its only way into the
-    // drawer, and two navigation icons do not fit beside the switcher.
-    .header-back--yields {
-        display: none;
-    }
-
     .playlist-switcher {
         width: auto;
         // Fixed at 140px this crowded the search field off a 320px header
@@ -554,4 +543,17 @@
 .header-shortcut.is-active {
     background: var(--app-selection-surface);
     color: var(--app-selection-color);
+}
+
+@media (max-width: 640px), (max-height: 520px) and (max-width: 1024px) {
+    .context-drawer-toggle {
+        display: inline-flex;
+        flex-shrink: 0;
+    }
+
+    // The history fallback must not cost a list its only way into the
+    // drawer, and two navigation icons do not fit beside the switcher.
+    .header-back--yields {
+        display: none;
+    }
 }

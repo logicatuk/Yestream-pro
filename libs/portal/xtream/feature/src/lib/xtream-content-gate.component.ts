@@ -29,10 +29,9 @@ import { XtreamCachedOfflineNoticeComponent } from './xtream-cached-offline-noti
                 <app-playlist-error-view
                     [title]="titleKey() | translate"
                     [description]="descriptionKey() | translate"
-                />
-
-                <div class="xtream-content-gate__actions">
+                >
                     <button
+                        class="retry-portal"
                         mat-flat-button
                         color="primary"
                         type="button"
@@ -41,7 +40,7 @@ import { XtreamCachedOfflineNoticeComponent } from './xtream-cached-offline-noti
                         <mat-icon>refresh</mat-icon>
                         {{ 'DOWNLOADS.RETRY' | translate }}
                     </button>
-                </div>
+                </app-playlist-error-view>
             </div>
         } @else {
             <app-xtream-cached-offline-notice />

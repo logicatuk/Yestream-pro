@@ -25,6 +25,7 @@
 
     @if (showActionButtons()) {
         <div class="error-view__actions">
+            <ng-content />
             <button mat-flat-button routerLink="/">
                 <mat-icon>home</mat-icon>
                 {{ 'PORTALS.ERROR_VIEW.HOME' | translate }}

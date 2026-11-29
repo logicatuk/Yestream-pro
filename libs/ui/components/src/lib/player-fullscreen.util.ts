@@ -4,7 +4,17 @@ export function openLivePlayerFullscreen(row: HTMLElement): boolean {
         'app-video-player, app-live-stream-layout, app-stalker-live-stream-layout, app-unified-live-tab'
     );
     const player = layout?.querySelector<HTMLElement>('app-web-player-view');
-    if (!player || typeof player.requestFullscreen !== 'function') return false;
+    if (!player) return false;
+    if (window.location.protocol === 'capacitor:') {
+        const video = player.querySelector('video') as
+            | (HTMLVideoElement & { webkitEnterFullscreen?: () => void })
+            | null;
+        if (video?.webkitEnterFullscreen && video.readyState >= 1) {
+            video.webkitEnterFullscreen();
+            return true;
+        }
+    }
+    if (typeof player.requestFullscreen !== 'function') return false;
     if (!document.fullscreenElement) {
         void player.requestFullscreen().catch(() => undefined);
     }
