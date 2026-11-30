@@ -138,7 +138,7 @@ export function createSettingsForm(
         ...(supportsEpgDisplay
             ? {
                   epgEnabled: true,
-                  epgViewMode: 'timeline' as EpgViewMode,
+                  epgViewMode: 'list' as EpgViewMode,
                   epgOffsetMinutes: new FormControl<number>(0, [
                       Validators.required,
                       Validators.min(-720),
@@ -300,7 +300,7 @@ export function createSettingsFromFormValue(
             currentSettings.preferUploadedEpgOverXtream ??
             false,
         epgViewMode:
-            value.epgViewMode ?? currentSettings.epgViewMode ?? 'timeline',
+            value.epgViewMode ?? currentSettings.epgViewMode ?? 'list',
         epgOffsetMinutes: normalizeEpgOffsetMinutes(
             value.epgOffsetMinutes ?? currentSettings.epgOffsetMinutes
         ),

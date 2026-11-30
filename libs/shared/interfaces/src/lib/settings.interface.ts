@@ -286,7 +286,7 @@ export interface Settings {
      * carry meta rows the overlay cannot hold.
      */
     showCoverTitles?: boolean;
-    /** Live EPG panel layout: horizontal timeline (default) or vertical list */
+    /** Live EPG panel layout: vertical list (default) or horizontal timeline */
     epgViewMode?: EpgViewMode;
     /**
      * Display-only correction, in whole minutes, for guides whose provider

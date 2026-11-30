@@ -60,12 +60,12 @@ export const SettingsStore = signalStore(
     }),
     withComputed((store) => ({
         /**
-         * Live EPG panel layout with the `'timeline'` default applied — the
+         * Live EPG panel layout with the `'list'` default applied — the
          * single source of truth for the four live hosts, so the fallback is
          * not duplicated per call-site.
          */
         resolvedEpgViewMode: computed<EpgViewMode>(
-            () => store.epgViewMode?.() ?? 'timeline'
+            () => store.epgViewMode?.() ?? 'list'
         ),
         resolvedEpgOffsetMinutes: computed(() =>
             normalizeEpgOffsetMinutes(store.epgOffsetMinutes?.())
