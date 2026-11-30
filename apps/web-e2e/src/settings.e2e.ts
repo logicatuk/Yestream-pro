@@ -6,7 +6,7 @@ import { expect, test } from './fixtures';
 async function openSettings(page: Page) {
     await page.locator('a[href$="/workspace/settings"]').click();
     // The bare settings URL redirects to the default section page.
-    await page.waitForURL(/\/workspace\/settings\/general$/);
+    await page.waitForURL(/\/workspace\/settings\/account$/);
     await expect(page.locator('.settings-container')).toBeVisible();
     await expect(settingsBack(page)).toBeVisible();
 }
@@ -54,6 +54,7 @@ test.describe('Settings', () => {
         page,
     }) => {
         await openSettings(page);
+        await openSettingsSection(page, 'general');
         const subtitle = page.getByText(
             'Language, startup and channel preferences.'
         );
@@ -173,9 +174,9 @@ test.describe('Settings', () => {
 
         // A stale or mistyped section URL is rewritten to the default page.
         await page.goto('/workspace/settings/nonsense');
-        await page.waitForURL(/\/workspace\/settings\/general$/);
+        await page.waitForURL(/\/workspace\/settings\/account$/);
         await expect(
-            page.locator('[data-test-id="select-language"]')
+            page.locator('#account h2')
         ).toBeVisible();
     });
 
@@ -559,6 +560,7 @@ test.describe('Settings', () => {
 
     test('@settings @web Change app language', async ({ page }) => {
         await openSettings(page);
+        await openSettingsSection(page, 'general');
         const languageSelect = page.locator('[data-test-id="select-language"]');
 
         await expect(languageSelect).toContainText('English');
@@ -568,6 +570,7 @@ test.describe('Settings', () => {
         await saveSettings(page);
         await page.reload();
         await openSettings(page);
+        await openSettingsSection(page, 'general');
 
         await expect(languageSelect).toContainText('Deutsch');
     });
@@ -586,7 +589,7 @@ test.describe('Settings', () => {
         // "subtitles" is a keyword of the "Show subtitles" row, which lives
         // on the Playback page: the result leads there from General.
         await search.fill('subtitles');
-        await expect(page).toHaveURL(/\/workspace\/settings\/general\?q=subtitles$/);
+        await expect(page).toHaveURL(/\/workspace\/settings\/account\?q=subtitles$/);
         await expect(
             page.locator('[data-test-id="settings-search-results"]')
         ).toBeVisible();
@@ -621,7 +624,7 @@ test.describe('Settings', () => {
         );
 
         await search.fill('stream format');
-        const typed = /\/workspace\/settings\/general\?q=stream(%20|\+)format$/;
+        const typed = /\/workspace\/settings\/account\?q=stream(%20|\+)format$/;
         await expect(page).toHaveURL(typed);
         // An Enter that commits an IME composition belongs to the input
         // method: a real IME cannot be driven here, so dispatch its keydown.

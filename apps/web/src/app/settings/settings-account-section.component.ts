@@ -98,8 +98,8 @@ import { XtreamApiService, XtreamStore, XtreamAccountInfo } from '@iptvnator/por
             <section class="settings-section">
                 <div class="settings-section__header">
                     <h3>{{ 'YESTREAM.ACTIVE_IPTV_PROVIDER' | translate }}</h3>
-                    <p>{{ 'YESTREAM.PROVIDER_SUBTITLE' | translate }}</p>
                 </div>
+                <p class="settings-section__desc">{{ 'YESTREAM.PROVIDER_SUBTITLE' | translate }}</p>
 
                 @if (activePlaylist(); as p) {
                     @if (isXtream(p)) {
@@ -311,19 +311,9 @@ import { XtreamApiService, XtreamStore, XtreamAccountInfo } from '@iptvnator/por
         </section>
     `,
     styles: [`
-        .account-card {
-            padding: 20px 24px;
-            background: rgba(15, 23, 42, 0.6);
-            border: 1px solid rgba(148, 163, 184, 0.12);
-            border-radius: 12px;
-        }
-
+        .account-card,
         .provider-rich-card {
-            padding: 24px;
-            background: linear-gradient(145deg, rgba(20, 27, 45, 0.75) 0%, rgba(13, 18, 30, 0.9) 100%);
-            border: 1px solid rgba(148, 163, 184, 0.15);
-            border-radius: 14px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            padding: 14px 16px;
         }
 
         .provider-hero {
@@ -332,7 +322,7 @@ import { XtreamApiService, XtreamStore, XtreamAccountInfo } from '@iptvnator/por
             gap: 10px;
             margin-bottom: 20px;
             padding-bottom: 16px;
-            border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+            border-bottom: 1px solid var(--settings-item-border);
         }
 
         .provider-eyebrow {
@@ -342,14 +332,13 @@ import { XtreamApiService, XtreamStore, XtreamAccountInfo } from '@iptvnator/por
             font-size: 0.76rem;
             font-weight: 700;
             letter-spacing: 0.08em;
-            color: #94a3b8;
+            color: var(--settings-muted);
 
             .provider-eyebrow__dot {
                 width: 8px;
                 height: 8px;
                 border-radius: 999px;
-                background: #3b82f6;
-                box-shadow: 0 0 8px #3b82f6;
+                background: var(--app-selection-color);
             }
 
             .provider-eyebrow__sep {
@@ -362,17 +351,17 @@ import { XtreamApiService, XtreamStore, XtreamAccountInfo } from '@iptvnator/por
             align-items: center;
             gap: 10px;
             padding: 10px 16px;
-            background: rgba(30, 41, 59, 0.5);
-            border: 1px solid rgba(148, 163, 184, 0.12);
+            background: var(--settings-control-bg);
+            border: 1px solid var(--settings-item-border);
             border-radius: 8px;
-            color: #e2e8f0;
+            color: var(--app-body-color);
             font-size: 0.88rem;
 
             mat-icon {
                 font-size: 18px;
                 width: 18px;
                 height: 18px;
-                color: #38bdf8;
+                color: var(--app-selection-text-color);
             }
         }
 
@@ -389,8 +378,8 @@ import { XtreamApiService, XtreamStore, XtreamAccountInfo } from '@iptvnator/por
             align-items: flex-start;
             gap: 12px;
             padding: 14px 16px;
-            background: rgba(15, 23, 42, 0.55);
-            border: 1px solid rgba(148, 163, 184, 0.1);
+            background: var(--settings-control-bg);
+            border: 1px solid var(--settings-item-border);
             border-radius: 10px;
         }
 
@@ -401,8 +390,8 @@ import { XtreamApiService, XtreamStore, XtreamAccountInfo } from '@iptvnator/por
             width: 32px;
             height: 32px;
             border-radius: 8px;
-            background: rgba(59, 130, 246, 0.15);
-            color: #3b82f6;
+            background: var(--settings-callout-info-bg);
+            color: var(--app-selection-color);
 
             mat-icon {
                 font-size: 18px;
@@ -424,20 +413,20 @@ import { XtreamApiService, XtreamStore, XtreamAccountInfo } from '@iptvnator/por
             font-weight: 600;
             text-transform: uppercase;
             letter-spacing: 0.04em;
-            color: #94a3b8;
+            color: var(--settings-muted);
         }
 
         .hero-stat__value {
             font-size: 1.25rem;
             font-weight: 700;
-            color: #ffffff;
+            color: var(--app-heading-color);
             letter-spacing: -0.02em;
         }
 
         .hero-stat__meter {
             width: 100%;
             height: 4px;
-            background: rgba(148, 163, 184, 0.15);
+            background: var(--settings-item-border);
             border-radius: 999px;
             overflow: hidden;
             margin-top: 4px;
@@ -445,7 +434,7 @@ import { XtreamApiService, XtreamStore, XtreamAccountInfo } from '@iptvnator/por
             span {
                 display: block;
                 height: 100%;
-                background: #3b82f6;
+                background: var(--app-selection-color);
                 border-radius: inherit;
             }
         }
@@ -467,14 +456,14 @@ import { XtreamApiService, XtreamStore, XtreamAccountInfo } from '@iptvnator/por
             margin: 0;
             font-size: 1rem;
             font-weight: 700;
-            color: #f1f5f9;
+            color: var(--app-heading-color);
         }
 
         .provider-dl {
             display: flex;
             flex-direction: column;
             margin: 0;
-            border-top: 1px solid rgba(148, 163, 184, 0.08);
+            border-top: 1px solid var(--settings-item-border);
         }
 
         .provider-row {
@@ -482,12 +471,12 @@ import { XtreamApiService, XtreamStore, XtreamAccountInfo } from '@iptvnator/por
             align-items: baseline;
             justify-content: space-between;
             padding: 9px 0;
-            border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+            border-bottom: 1px solid var(--settings-item-border);
 
             dt {
                 margin: 0;
                 font-size: 0.84rem;
-                color: #94a3b8;
+                color: var(--settings-muted);
                 font-weight: 400;
             }
 
@@ -495,27 +484,27 @@ import { XtreamApiService, XtreamStore, XtreamAccountInfo } from '@iptvnator/por
                 margin: 0;
                 font-size: 0.88rem;
                 font-weight: 600;
-                color: #e2e8f0;
+                color: var(--app-body-color);
 
                 code {
                     font-family: 'JetBrains Mono', 'Roboto Mono', monospace;
                     font-size: 0.82rem;
-                    color: #e2e8f0;
+                    color: var(--app-body-color);
                 }
             }
 
             .val-status.is-active {
-                color: #4ade80;
+                color: var(--app-success-color);
                 font-weight: 700;
             }
 
             .val-accent {
-                color: #38bdf8;
+                color: var(--app-selection-text-color);
                 font-weight: 700;
             }
 
             .val-warning {
-                color: #fbbf24;
+                color: var(--settings-callout-warn-icon);
                 font-weight: 700;
             }
         }
@@ -533,7 +522,7 @@ import { XtreamApiService, XtreamStore, XtreamAccountInfo } from '@iptvnator/por
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.08em;
-            color: #94a3b8;
+            color: var(--settings-muted);
         }
 
         .chips-wrap {
@@ -547,9 +536,9 @@ import { XtreamApiService, XtreamStore, XtreamAccountInfo } from '@iptvnator/por
             align-items: center;
             padding: 3px 10px;
             border-radius: 999px;
-            background: rgba(59, 130, 246, 0.12);
-            border: 1px solid rgba(59, 130, 246, 0.25);
-            color: #93c5fd;
+            background: var(--settings-callout-info-bg);
+            border: 1px solid var(--settings-callout-info-border);
+            color: var(--app-selection-text-color);
             font-size: 0.78rem;
             font-weight: 700;
             text-transform: uppercase;
@@ -562,7 +551,7 @@ import { XtreamApiService, XtreamStore, XtreamAccountInfo } from '@iptvnator/por
             justify-content: space-between;
             margin-bottom: 20px;
             padding-bottom: 16px;
-            border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+            border-bottom: 1px solid var(--settings-item-border);
         }
         .account-status-badge {
             display: inline-flex;
@@ -570,8 +559,8 @@ import { XtreamApiService, XtreamStore, XtreamAccountInfo } from '@iptvnator/por
             gap: 6px;
             padding: 6px 14px;
             border-radius: 999px;
-            background: rgba(148, 163, 184, 0.1);
-            color: #94a3b8;
+            background: var(--settings-item-border);
+            color: var(--settings-muted);
             font-size: 0.84rem;
             font-weight: 600;
             mat-icon {
@@ -580,19 +569,17 @@ import { XtreamApiService, XtreamStore, XtreamAccountInfo } from '@iptvnator/por
                 height: 16px;
             }
             &.is-active {
-                background: rgba(34, 197, 94, 0.15);
-                color: #4ade80;
-                border: 1px solid rgba(34, 197, 94, 0.25);
+                background: color-mix(in srgb, var(--app-success-color) 15%, transparent);
+                color: var(--app-success-color);
+                border: 1px solid color-mix(in srgb, var(--app-success-color) 25%, transparent);
             }
             &.is-expired {
-                background: rgba(239, 68, 68, 0.15);
-                color: #f87171;
-                border: 1px solid rgba(239, 68, 68, 0.25);
+                background: color-mix(in srgb, var(--app-danger-text) 15%, transparent);
+                color: var(--app-danger-text);
+                border: 1px solid color-mix(in srgb, var(--app-danger-text) 25%, transparent);
             }
         }
         .account-refresh-btn {
-            border-color: rgba(148, 163, 184, 0.2) !important;
-            color: #cbd5e1 !important;
             mat-icon.spinning {
                 animation: spin 1s linear infinite;
             }
@@ -614,15 +601,15 @@ import { XtreamApiService, XtreamStore, XtreamAccountInfo } from '@iptvnator/por
             font-size: 0.75rem;
             text-transform: uppercase;
             letter-spacing: 0.05em;
-            color: #94a3b8;
+            color: var(--settings-muted);
             font-weight: 500;
         }
         .account-prop__val {
             font-size: 0.95rem;
-            color: #f1f5f9;
+            color: var(--app-heading-color);
             font-weight: 600;
             &.plan-name {
-                color: #38bdf8;
+                color: var(--app-selection-text-color);
                 font-weight: 700;
             }
         }
@@ -630,17 +617,17 @@ import { XtreamApiService, XtreamStore, XtreamAccountInfo } from '@iptvnator/por
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            background: rgba(15, 23, 42, 0.8);
-            border: 1px solid rgba(148, 163, 184, 0.15);
+            background: var(--settings-control-bg);
+            border: 1px solid var(--settings-item-border);
             border-radius: 6px;
             padding: 4px 10px;
             width: fit-content;
             code {
                 font-family: 'JetBrains Mono', 'Roboto Mono', monospace;
                 font-size: 0.9rem;
-                color: #f1f5f9;
+                color: var(--app-heading-color);
                 &.key-highlight {
-                    color: #38bdf8;
+                    color: var(--app-selection-text-color);
                     font-weight: 700;
                     letter-spacing: 0.05em;
                 }
@@ -649,14 +636,14 @@ import { XtreamApiService, XtreamStore, XtreamAccountInfo } from '@iptvnator/por
         .account-copy-btn {
             background: transparent;
             border: none;
-            color: #94a3b8;
+            color: var(--settings-muted);
             cursor: pointer;
             padding: 2px;
             display: flex;
             align-items: center;
             border-radius: 4px;
             &:hover {
-                color: #ffffff;
+                color: var(--app-heading-color);
             }
             mat-icon {
                 font-size: 16px;
@@ -670,14 +657,14 @@ import { XtreamApiService, XtreamStore, XtreamAccountInfo } from '@iptvnator/por
             gap: 12px;
             margin-bottom: 16px;
             padding-bottom: 12px;
-            border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+            border-bottom: 1px solid var(--settings-item-border);
         }
         .provider-icon-wrap {
             width: 40px;
             height: 40px;
             border-radius: 8px;
-            background: rgba(59, 130, 246, 0.15);
-            color: #3b82f6;
+            background: var(--settings-callout-info-bg);
+            color: var(--app-selection-color);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -696,22 +683,22 @@ import { XtreamApiService, XtreamStore, XtreamAccountInfo } from '@iptvnator/por
             margin: 0;
             font-size: 1.05rem;
             font-weight: 600;
-            color: #ffffff;
+            color: var(--app-heading-color);
         }
         .provider-type-tag {
             font-size: 0.72rem;
             font-weight: 700;
             letter-spacing: 0.05em;
-            color: #38bdf8;
+            color: var(--app-selection-text-color);
         }
         .endpoint-code {
             font-family: 'JetBrains Mono', 'Roboto Mono', monospace;
             font-size: 0.84rem;
-            background: rgba(15, 23, 42, 0.8);
-            border: 1px solid rgba(148, 163, 184, 0.15);
+            background: var(--settings-control-bg);
+            border: 1px solid var(--settings-item-border);
             border-radius: 6px;
             padding: 6px 10px;
-            color: #94a3b8;
+            color: var(--settings-muted);
             word-break: break-all;
         }
         .no-provider-state {
@@ -721,7 +708,7 @@ import { XtreamApiService, XtreamStore, XtreamAccountInfo } from '@iptvnator/por
             justify-content: center;
             padding: 32px 16px;
             text-align: center;
-            color: #94a3b8;
+            color: var(--settings-muted);
             mat-icon {
                 font-size: 36px;
                 width: 36px;
@@ -735,11 +722,20 @@ import { XtreamApiService, XtreamStore, XtreamAccountInfo } from '@iptvnator/por
             }
         }
 
+        @media (max-width: 560px) {
+            .account-grid, .hero-stats-grid, .provider-panels-grid {
+                grid-template-columns: minmax(0, 1fr);
+            }
+            .provider-row dd, .account-prop__val {
+                overflow-wrap: anywhere;
+            }
+        }
+
         @keyframes spin {
             100% { transform: rotate(360deg); }
         }
 
-        @media (max-width: 900px) {
+        @media (min-width: 561px) and (max-width: 900px) {
             .hero-stats-grid {
                 grid-template-columns: repeat(2, 1fr);
             }

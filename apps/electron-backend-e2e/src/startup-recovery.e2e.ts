@@ -109,7 +109,7 @@ test('recovers settings and updates from a failed source read @electron @setting
         await desktop.electronApp.evaluate(({ Menu }) => {
             Menu.getApplicationMenu()!.getMenuItemById('app-settings')!.click();
         });
-        await expect(page).toHaveURL(/\/workspace\/settings\/general/);
+        await expect(page).toHaveURL(/\/workspace\/settings\/account/);
         await openSettingsSection(page, 'appearance');
         const theme = page.getByTestId('select-theme');
         await theme.getByRole('radio', { name: 'Dark', exact: true }).click();

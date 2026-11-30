@@ -52,7 +52,7 @@ async function expectHeaderFits(page: Page): Promise<void> {
 
 async function enableParentalLock(page: Page): Promise<void> {
     await page.locator('a[href$="/workspace/settings"]').click();
-    await page.waitForURL(/\/workspace\/settings\/general$/);
+    await page.waitForURL(/\/workspace\/settings\/account$/);
     await page.locator('[data-test-id="settings-section-parental"]').click();
     const toggle = page.locator(
         '[data-test-id="parental-lock-enabled"] button[role="switch"]'
@@ -135,7 +135,8 @@ test.describe('workspace header on a phone', () => {
         page,
     }) => {
         await page.locator('a[href$="/workspace/settings"]').click();
-        await page.waitForURL(/\/workspace\/settings\/general$/);
+        await page.waitForURL(/\/workspace\/settings\/account$/);
+        await page.getByTestId('settings-section-general').click();
         await page
             .locator('[data-test-id="settings-open-keyboard-shortcuts"]')
             .click();

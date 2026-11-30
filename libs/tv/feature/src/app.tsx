@@ -23,7 +23,6 @@ import {
     TvDeviceRegistration,
 } from '@iptvnator/tv/data-access';
 import type { TvBuildInfo } from './about';
-import type { SettingsMemory } from './settings-navigation';
 import { Home, CatalogScreen } from './screens';
 import { Detail } from './detail';
 import { useDetailSeason } from './use-detail-season';
@@ -58,11 +57,6 @@ export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
 
 function TvWorkspace({ buildInfo }: { buildInfo: TvBuildInfo }) {
     const personMemory = useRef<FilmographyMemory>(new WeakMap());
-    const settingsMemory = useRef<SettingsMemory>({
-        category: 'appearance',
-        controls: {},
-        scroll: {},
-    });
     const video = useRef<HTMLVideoElement>(null);
     const tv = useTv(video);
     const detailSeason = useDetailSeason(tv.route);
@@ -264,7 +258,6 @@ function TvWorkspace({ buildInfo }: { buildInfo: TvBuildInfo }) {
                 ) : r.view === 'settings' ? (
                     <Settings
                         tv={tv}
-                        memory={settingsMemory.current}
                         buildInfo={buildInfo}
                     />
                 ) : r.view === 'live' ? (

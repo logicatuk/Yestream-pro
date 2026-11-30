@@ -34,7 +34,7 @@ async function saveSettings(page: Page) {
 
 async function openSettings(page: Page) {
     await page.locator('a[href$="/workspace/settings"]').click();
-    await page.waitForURL(/\/workspace\/settings\/general$/);
+    await page.waitForURL(/\/workspace\/settings\/account$/);
     await page.locator('[data-test-id="settings-section-appearance"]').click();
     await expect(page.locator('[data-test-id="select-theme"]')).toBeVisible();
 }

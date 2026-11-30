@@ -372,7 +372,7 @@ test.describe('Portal detail header Back', () => {
             await reloadFromMainProcess(app);
             await expectRendererReloadedOnRoute(
                 page,
-                /\/workspace\/settings\/general$/
+                /\/workspace\/settings\/account$/
             );
             await expect(page.getByTestId('settings-container')).toBeVisible();
 

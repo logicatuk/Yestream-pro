@@ -6,7 +6,7 @@ import type { TvModel } from './use-tv';
 
 type Toggle = 'epg' | 'seriesAutoplay' | 'playerUpNextCard';
 type Category = 'layout' | 'epg' | 'playback';
-type Values = Partial<Pick<UserData, 'layout' | Toggle>>;
+type Values = Partial<Pick<UserData, 'layout' | 'epgViewMode' | Toggle>>;
 
 const copy: Record<
     Category,
@@ -51,6 +51,7 @@ function toggleValues(
 
 function persistedValues(data: UserData, category: Category): Values {
     if (category === 'layout') return { layout: data.layout };
+    if (category === 'epg') return { epg: data.epg, epgViewMode: data.epgViewMode };
     return toggleValues(category, (field) => data[field]);
 }
 
@@ -91,6 +92,7 @@ export function SettingsPreferences({
                           }
                         : {
                               ...data,
+                              ...(category === 'epg' && { epgViewMode: draft.epgViewMode ?? 'list' }),
                               ...toggleValues(
                                   category,
                                   (field) => draft[field] === true
@@ -122,6 +124,21 @@ export function SettingsPreferences({
             </label>}
             <h2>{tr(copy[category].title)}</h2>
             <p class="muted">{tr(copy[category].description)}</p>
+            {category === 'epg' && (
+                <label>
+                    {tr('Guide view')}
+                    <TvSelect
+                        label={tr('Guide view')}
+                        focusKey="settings:epg:view"
+                        value={values.epgViewMode ?? 'list'}
+                        options={[
+                            { value: 'list', label: tr('List') },
+                            { value: 'grid', label: tr('Grid') },
+                        ]}
+                        onChange={(mode) => change({ epgViewMode: mode === 'grid' ? 'grid' : 'list' })}
+                    />
+                </label>
+            )}
             {category === 'layout' ? (
                 <label>{tr("Home composition")}<TvSelect
                         label={tr("Home composition")}

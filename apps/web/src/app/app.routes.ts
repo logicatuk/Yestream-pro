@@ -6,6 +6,7 @@ import {
     SettingsStore,
 } from '@iptvnator/services';
 import { WorkspaceStartupPreferencesService } from '@iptvnator/workspace/shell/util';
+import { SETTINGS_DEFAULT_SECTION } from './settings/settings.models';
 import { settingsUnsavedChangesGuard } from './settings/settings-unsaved-changes.guard';
 
 // The workspace activates only once settings AND the parental lock state
@@ -180,7 +181,7 @@ export const routes: Routes = [
                     {
                         path: '',
                         pathMatch: 'full',
-                        redirectTo: 'general',
+                        redirectTo: SETTINGS_DEFAULT_SECTION,
                     },
                     {
                         // One routed component for every section: the same

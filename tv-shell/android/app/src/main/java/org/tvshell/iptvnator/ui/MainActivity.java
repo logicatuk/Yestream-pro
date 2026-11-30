@@ -6,6 +6,9 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
+import android.content.res.Configuration;
+import android.view.OrientationEventListener;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
@@ -57,6 +60,30 @@ import java.util.List;
  * (Back, Menu, media keys) are forwarded to the TV layer (tv.js).
  */
 public class MainActivity extends Activity {
+
+    private OrientationEventListener launchOrientation;
+
+    private void preferLandscapeOnPhone() {
+        Configuration config = getResources().getConfiguration();
+        if ((config.uiMode & Configuration.UI_MODE_TYPE_MASK) != Configuration.UI_MODE_TYPE_NORMAL
+                || config.smallestScreenWidthDp >= 600) return;
+
+        launchOrientation = new OrientationEventListener(this) {
+            @Override public void onOrientationChanged(int degrees) {
+                // Hand rotation back to Android once the handset matches the launch layout.
+                if (Math.abs(degrees - 90) <= 25 || Math.abs(degrees - 270) <= 25) {
+                    disable();
+                    launchOrientation = null;
+                    setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_USER);
+                }
+            }
+        };
+        if (launchOrientation.canDetectOrientation()) {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        } else {
+            launchOrientation = null;
+        }
+    }
 
     private static final int NATIVE_PLAYBACK_REQUEST = 7103;
     private static final long LONG_PRESS_MS = 650;
@@ -142,6 +169,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (savedInstanceState == null) preferLandscapeOnPhone();
         prefs = new Prefs(this);
         nativePlaybackCheckpoints = new NativePlaybackCheckpoints(this);
         if (savedInstanceState != null) {
@@ -824,6 +852,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (launchOrientation != null) launchOrientation.enable();
         resumed = true;
         hideSystemUi();
         if (webView == null) {
@@ -851,6 +880,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
+        if (launchOrientation != null) launchOrientation.disable();
         resumed = false;
         handler.removeCallbacks(readyWatchdog); // startup time in the background does not count
         if (webView != null) {

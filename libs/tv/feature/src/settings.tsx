@@ -1,3 +1,4 @@
+import { useRef } from 'preact/hooks';
 import { tr } from '@iptvnator/tv/ui';
 import { SettingsPreferences } from './settings-preferences';
 import {
@@ -11,13 +12,16 @@ import { TvAccountDetails } from './account-details';
 
 export function Settings({
     tv,
-    memory,
     buildInfo,
 }: {
     tv: TvModel;
-    memory: SettingsMemory;
     buildInfo: TvBuildInfo;
 }) {
+    const memory = useRef<SettingsMemory>({
+        category: settingsCategories[0][0],
+        controls: {},
+        scroll: {},
+    }).current;
     const navigation = useSettingsNavigation(memory);
     return (
         <div

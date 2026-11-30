@@ -10,7 +10,7 @@ import {
     VideoPlayer,
 } from '@iptvnator/shared/interfaces';
 
-export const SETTINGS_DEFAULT_SECTION = 'general';
+export const SETTINGS_DEFAULT_SECTION = 'account';
 
 export interface SettingsSection {
     id: string;

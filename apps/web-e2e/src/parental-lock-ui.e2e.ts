@@ -41,7 +41,7 @@ async function setTheme(page: Page, theme: (typeof THEMES)[number]) {
 
 async function enableParentalLock(page: Page): Promise<void> {
     await page.locator('a[href$="/workspace/settings"]').click();
-    await page.waitForURL(/\/workspace\/settings\/general$/);
+    await page.waitForURL(/\/workspace\/settings\/account$/);
     await page.locator('[data-test-id="settings-section-parental"]').click();
     await page.waitForURL(/\/workspace\/settings\/parental$/);
 

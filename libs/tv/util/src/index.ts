@@ -150,6 +150,7 @@ export interface UserData {
     catalogSort: CatalogSortPreferences;
     layout: 'cinema' | 'shelf';
     epg: boolean;
+    epgViewMode: 'list' | 'grid';
     tmdb: { enabled: boolean; apiKey: string; language: string };
     /** Play the next episode when one ends; same name and default as desktop. */
     seriesAutoplay: boolean;
@@ -168,6 +169,7 @@ export const initialData = (): UserData => ({
     catalogSort: { movie: 'recent', series: 'recent' },
     layout: 'cinema',
     epg: true,
+    epgViewMode: 'list',
     tmdb: { enabled: true, apiKey: '', language: 'en' },
     seriesAutoplay: true,
     playerUpNextCard: true,
@@ -243,6 +245,7 @@ export function recordProgress(data: UserData, progress: Progress): UserData {
 }
 export function hydrateUserData(saved: Partial<UserData>): UserData {
     const data = { ...initialData(), ...saved };
+    data.epgViewMode = saved.epgViewMode === 'grid' ? 'grid' : 'list';
     data.favoriteScope = saved.favoriteScope === 'current' ? 'current' : 'all';
     data.catalogSort = {
         movie: normalizeCatalogSort(saved.catalogSort?.movie),

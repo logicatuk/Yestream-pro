@@ -62,7 +62,7 @@ interface ActionRow {
 
 async function openSettings(page: Page) {
     await page.locator('a[href$="/workspace/settings"]').click();
-    await page.waitForURL(/\/workspace\/settings\/general$/);
+    await page.waitForURL(/\/workspace\/settings\/account$/);
     await expect(page.locator('.settings-container')).toBeVisible();
 }
 
@@ -70,6 +70,7 @@ async function useLanguage(page: Page, locale: Locale) {
     if (locale === 'en') {
         return;
     }
+    await page.getByTestId('settings-section-general').click();
     await page.locator('[data-test-id="select-language"]').click();
     await page.locator(`mat-option[data-test-id="${locale}"]`).click();
 

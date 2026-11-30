@@ -14,6 +14,17 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
     }
 
+    private var requestedLaunchOrientation = false
+
+    func sceneDidBecomeActive(_ scene: UIScene) {
+        guard !requestedLaunchOrientation, UIDevice.current.userInterfaceIdiom == .phone,
+              let windowScene = scene as? UIWindowScene else { return }
+        requestedLaunchOrientation = true
+        if #available(iOS 16.0, *) {
+            windowScene.requestGeometryUpdate(.iOS(interfaceOrientations: .landscape))
+        }
+    }
+
     func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
         SceneDelegateProxy.shared.scene(scene, openURLContexts: URLContexts)
     }
@@ -24,6 +35,10 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 }
 
 private final class PlayerViewController: CAPBridgeViewController {
+    override var preferredInterfaceOrientationForPresentation: UIInterfaceOrientation {
+        UIDevice.current.userInterfaceIdiom == .phone ? .landscapeRight : super.preferredInterfaceOrientationForPresentation
+    }
+
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
         guard let webView else { return }

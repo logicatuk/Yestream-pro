@@ -210,20 +210,20 @@ describe('SettingsComponent', () => {
             ).not.toBeNull();
         });
 
-        it('falls back to the general page and rewrites unknown section URLs', () => {
+        it('falls back to the Account & Device page and rewrites unknown section URLs', () => {
             const navigate = (router as unknown as MockRouter).navigate;
 
             setSettingsSection('nonsense');
             fixture.detectChanges();
 
-            expect(component.activeSection()).toBe('general');
+            expect(component.activeSection()).toBe('account');
             expect(navigate).toHaveBeenCalledWith(
-                ['/workspace/settings', 'general'],
+                ['/workspace/settings', 'account'],
                 { replaceUrl: true }
             );
             expect(
                 (fixture.nativeElement as HTMLElement).querySelector(
-                    'app-settings-general-section'
+                    'app-settings-account-section'
                 )
             ).not.toBeNull();
         });

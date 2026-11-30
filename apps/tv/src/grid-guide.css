@@ -290,3 +290,13 @@
         width: 240px;
     }
 }
+
+.guide-program-list > button {
+    display: block;
+    width: 100%;
+    margin: 6px 0;
+    text-align: left;
+}
+.guide-program-list time {
+    margin-right: 1em;
+}

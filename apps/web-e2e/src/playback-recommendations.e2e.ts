@@ -66,7 +66,7 @@ async function openSettings(page: Page): Promise<void> {
     await page.getByRole('link', { name: 'Open settings' }).click();
     // The bare settings URL redirects to the default section page; the
     // player select lives on the playback section page.
-    await page.waitForURL(/\/workspace\/settings\/general$/);
+    await page.waitForURL(/\/workspace\/settings\/account$/);
     await expect(
         page.getByRole('button', { name: 'Back', exact: true })
     ).toBeVisible();

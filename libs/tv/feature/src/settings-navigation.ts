@@ -41,7 +41,7 @@ function available(element: HTMLElement): boolean {
 
 export function useSettingsNavigation(memory: SettingsMemory) {
     if (!settingsCategories.some(([id]) => id === memory.category)) {
-        memory.category = 'appearance';
+        memory.category = settingsCategories[0][0];
     }
     const [category, setCategory] = useState(memory.category);
     const root = useRef<HTMLDivElement>(null);

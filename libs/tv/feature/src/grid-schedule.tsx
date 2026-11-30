@@ -13,7 +13,7 @@ import {
     gridTime,
     guideWindow,
 } from '@iptvnator/tv/util';
-import { restoreFocus } from '@iptvnator/tv/ui';
+import { restoreFocus, TvSelect } from '@iptvnator/tv/ui';
 import { useGridGuide, useGridRows } from './use-grid-guide';
 import { useGridNavigation } from './use-grid-navigation';
 import { GridGuideRows } from './grid-guide-rows';
@@ -148,6 +148,10 @@ export function GridSchedule({
         }
     };
     const inspect = () => restoreFocus('grid-watch');
+    const listView = tv.data.epgViewMode === 'list';
+    const listedPrograms = schedule?.programs.filter(
+        (entry) => entry.start < axis.endMs && entry.end > axis.startMs
+    );
     return (
         <>
             <div class="grid-toolbar">
@@ -192,7 +196,32 @@ export function GridSchedule({
                     +1 day
                 </button>
             </div>
-            <GridGuideRows
+            {listView ? <>
+                <TvSelect
+                    label={tr('Channel')}
+                    focusKey="guide-list-channel"
+                    options={items.map((item) => ({ value: item.id, label: item.title }))}
+                    value={channel?.id ?? ''}
+                    onChange={(id) => navigation.onFocus(items.findIndex((item) => item.id === id), 'channel', now)}
+                />
+                {(catalog.hasMore || catalog.catalogError) && (
+                    <button disabled={catalog.catalogBusy} onClick={catalog.loadMore}>
+                        {catalog.catalogError || tr('Load more channels')}
+                    </button>
+                )}
+                <div class="grid-scroll guide-program-list" data-tv-scroll>
+                    {listedPrograms?.length ? listedPrograms.map((entry) => (
+                        <button
+                            key={entry.id}
+                            data-focus={`guide-list-program-${entry.id}`}
+                            onFocus={() => navigation.onFocus(navigation.selection.row, entry.id, entry.start)}
+                            onClick={inspect}
+                        >
+                            <time>{gridTime(entry.start)}–{gridTime(entry.end)}</time> {entry.title}
+                        </button>
+                    )) : <p>{unavailable || (schedule?.status === 'loading' ? 'Loading programme…' : 'No programmes available for this time.')}</p>}
+                </div>
+            </> : <GridGuideRows
                 items={items}
                 indices={indices}
                 schedules={guide.schedules}
@@ -206,7 +235,7 @@ export function GridSchedule({
                 more={catalog.hasMore}
                 busy={catalog.catalogBusy}
                 error={catalog.catalogError}
-            />
+            />}
             {tv.error ? (
                 <p role="alert" class="grid-play-error">
                     {tv.error}
@@ -259,8 +288,9 @@ export function GridSchedule({
                         Watch live ▶
                     </button>
                     <button
-                        onClick={() =>
-                            navigation.focus(
+                        onClick={() => listView
+                            ? restoreFocus(listedPrograms?.length ? `guide-list-program-${program?.id ?? listedPrograms[0].id}` : 'guide-list-channel')
+                            : navigation.focus(
                                 navigation.selection.row,
                                 false,
                                 navigation.selection.time
