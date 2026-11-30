@@ -2663,6 +2663,10 @@
         "DOWNLOAD_RECOVERY": "A file in the download folder needs attention"
     },
     "YESTREAM": {
+        "PRO_PLAYER": "Pro IPTV player",
+        "MODEL": "Model",
+        "OS": "Operating system",
+        "NEVER": "Never",
         "NAV_ACCOUNT": "Account & Device",
         "ACCOUNT_DEVICE": "Account & Device",
         "ACCOUNT_DEVICE_SUBTITLE": "Your hardware device identity, Yestream Pro subscription, and active IPTV provider information.",

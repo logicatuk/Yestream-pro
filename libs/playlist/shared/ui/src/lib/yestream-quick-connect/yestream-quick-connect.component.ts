@@ -168,6 +168,7 @@ import { YESTREAM_CLOUD_BRIDGE } from '@iptvnator/services';
             text-align: center;
         }
         .yqc-details {
+            container-type: inline-size;
             min-width: 0;
             padding-top: 16px;
             border-top: 1px solid var(--app-separator);
@@ -179,8 +180,7 @@ import { YESTREAM_CLOUD_BRIDGE } from '@iptvnator/services';
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 6px 12px;
-            flex-wrap: wrap;
+            gap: 6px;
         }
         .yqc-label {
             font-size: 0.8rem;
@@ -188,6 +188,8 @@ import { YESTREAM_CLOUD_BRIDGE } from '@iptvnator/services';
             font-weight: 500;
         }
         .yqc-value-pill {
+            flex: none;
+            white-space: nowrap;
             display: inline-flex;
             align-items: center;
             gap: 6px;
@@ -265,6 +267,11 @@ import { YESTREAM_CLOUD_BRIDGE } from '@iptvnator/services';
             .spinning {
                 animation: spin 1s linear infinite;
             }
+        }
+        @container (max-width: 280px) {
+            .yqc-label { font-size: 0.75rem; }
+            .yqc-value-pill { padding-inline: 4px; gap: 3px; }
+            .yqc-value-pill code { font-size: 0.75rem; letter-spacing: normal; }
         }
         @media (max-width: 600px), (max-height: 540px) {
             .yqc-card {

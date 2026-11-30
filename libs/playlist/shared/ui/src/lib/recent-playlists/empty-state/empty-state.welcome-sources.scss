@@ -44,17 +44,9 @@
         background-clip: text;
     }
 
-    .welcome-sources__body {
-        font-family: inherit;
-        font-size: 0.95rem;
-        line-height: 1.6;
-        color: var(--app-body-color);
-        margin: 0;
-    }
-
     .welcome-sources__grid {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: minmax(0, 1fr);
         gap: clamp(10px, 1.6vw, 18px);
         width: 100%;
         max-width: 980px;

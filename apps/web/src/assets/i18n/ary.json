@@ -2663,6 +2663,10 @@
         "DOWNLOAD_RECOVERY": "فيشي فدوسي التحميلات خاصو الانتباه"
     },
     "YESTREAM": {
+        "PRO_PLAYER": "مشغّل IPTV برو",
+        "MODEL": "الموديل",
+        "OS": "نظام التشغيل",
+        "NEVER": "عمرها ما كتسالي",
         "NAV_ACCOUNT": "الحساب والجهاز",
         "ACCOUNT_DEVICE": "الحساب والجهاز",
         "ACCOUNT_DEVICE_SUBTITLE": "معلومات الجهاز ديالك، واشتراك Yestream Pro، ومعلومات مزود IPTV.",

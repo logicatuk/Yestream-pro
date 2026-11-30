@@ -96,7 +96,7 @@ export function ExpiryLock({ tv }: { tv: TvModel }) {
                     }} />
                     <div class="expiry-brand-text">
                         <span class="brand-title">YESTREAM</span>
-                        <span class="brand-subtitle">PRO IPTV PLAYER</span>
+                        <span class="brand-subtitle">{tr("PRO IPTV PLAYER")}</span>
                     </div>
                 </div>
 
@@ -114,9 +114,9 @@ export function ExpiryLock({ tv }: { tv: TvModel }) {
                     <div class="expiry-qr-col">
                         <div class="qr-white-card">
                             {qr ? (
-                                <img src={qr} alt="Renewal QR code" class="expiry-qr-image" width={176} height={176} />
+                                <img src={qr} alt={tr("Renewal QR code")} class="expiry-qr-image" width={176} height={176} />
                             ) : (
-                                <div class="qr-loading-box">Loading QR…</div>
+                                <div class="qr-loading-box">{tr("Loading QR…")}</div>
                             )}
                         </div>
                         <span class="qr-scan-hint">{tr("Scan with phone to activate")}</span>
@@ -147,7 +147,7 @@ export function ExpiryLock({ tv }: { tv: TvModel }) {
                         role="status"
                         class={`expiry-result-msg${checkResult.startsWith('✓') ? ' expiry-result-msg--ok' : ''}`}
                     >
-                        {checkResult}
+                        {tr(checkResult)}
                     </p>
                 ) : null}
 
@@ -159,7 +159,7 @@ export function ExpiryLock({ tv }: { tv: TvModel }) {
                         onClick={() => void checkStatus()}
                         data-focus="expiry-check"
                     >
-                        {checking ? 'Checking…' : '↻ Refresh Status'}
+                        {tr(checking ? 'Checking…' : '↻ Refresh Status')}
                     </button>
                 </div>
             </div>

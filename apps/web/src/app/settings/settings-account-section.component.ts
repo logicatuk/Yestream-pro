@@ -9,7 +9,10 @@ import {
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { TranslateModule } from '@ngx-translate/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs';
+import { toDocumentLanguage } from '../services/document-language';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { Store } from '@ngrx/store';
 import { selectActivePlaylist } from '@iptvnator/m3u-state';
 import { YESTREAM_CLOUD_BRIDGE } from '@iptvnator/services';
@@ -83,12 +86,12 @@ import { XtreamApiService, XtreamStore, XtreamAccountInfo } from '@iptvnator/por
 
                         <div class="account-prop">
                             <span class="account-prop__label">{{ 'YESTREAM.SUBSCRIPTION_PLAN' | translate }}</span>
-                            <span class="account-prop__val plan-name">{{ planName() }}</span>
+                            <span class="account-prop__val plan-name">{{ planName() | translate }}</span>
                         </div>
 
                         <div class="account-prop">
                             <span class="account-prop__label">{{ 'YESTREAM.EXPIRATION_DATE' | translate }}</span>
-                            <span class="account-prop__val">{{ expiresFormatted() }}</span>
+                            <span class="account-prop__val">{{ expiresFormatted() | translate }}</span>
                         </div>
                     </div>
                 </div>
@@ -171,7 +174,7 @@ import { XtreamApiService, XtreamStore, XtreamAccountInfo } from '@iptvnator/por
                                         <div class="provider-row">
                                             <dt>{{ 'YESTREAM.STATUS' | translate }}</dt>
                                             <dd class="val-status" [class.is-active]="userStatus() === 'Active'">
-                                                {{ userStatus() }}
+                                                {{ userStatusLabel() | translate }}
                                             </dd>
                                         </div>
                                         <div class="provider-row">
@@ -184,11 +187,11 @@ import { XtreamApiService, XtreamStore, XtreamAccountInfo } from '@iptvnator/por
                                         </div>
                                         <div class="provider-row">
                                             <dt>{{ 'YESTREAM.CREATED' | translate }}</dt>
-                                            <dd>{{ userCreatedAt() }}</dd>
+                                            <dd>{{ userCreatedAt() | translate }}</dd>
                                         </div>
                                         <div class="provider-row">
                                             <dt>{{ 'YESTREAM.EXPIRES' | translate }}</dt>
-                                            <dd>{{ userExpDate() }}</dd>
+                                            <dd>{{ userExpDate() | translate }}</dd>
                                         </div>
                                         <div class="provider-row">
                                             <dt>{{ 'YESTREAM.TRIAL_ACCOUNT' | translate }}</dt>
@@ -251,15 +254,15 @@ import { XtreamApiService, XtreamStore, XtreamAccountInfo } from '@iptvnator/por
                                     <mat-icon>playlist_play</mat-icon>
                                 </div>
                                 <div class="provider-titles">
-                                    <h4 class="provider-name">{{ p.title || p.filename || 'Untitled Playlist' }}</h4>
-                                    <span class="provider-type-tag">M3U PLAYLIST</span>
+                                    <h4 class="provider-name">{{ p.title || p.filename || ('HOME.PLAYLISTS.UNTITLED_PLAYLIST' | translate) }}</h4>
+                                    <span class="provider-type-tag">{{ 'DIALOGS.SOURCE_KIND.M3U' | translate }}</span>
                                 </div>
                             </div>
 
                             <div class="account-grid">
                                 <div class="account-prop full-width">
                                     <span class="account-prop__label">{{ 'YESTREAM.PLAYLIST_URL_FILE' | translate }}</span>
-                                    <code class="endpoint-code">{{ p.url || p.filePath || 'Local Playlist' }}</code>
+                                    <code class="endpoint-code">{{ p.url || p.filePath || ('DIALOGS.SOURCE_KIND.M3U' | translate) }}</code>
                                 </div>
 
                                 <div class="account-prop">
@@ -269,7 +272,7 @@ import { XtreamApiService, XtreamStore, XtreamAccountInfo } from '@iptvnator/por
 
                                 <div class="account-prop">
                                     <span class="account-prop__label">{{ 'YESTREAM.LAST_UPDATED' | translate }}</span>
-                                    <span class="account-prop__val">{{ lastUpdated(p) }}</span>
+                                    <span class="account-prop__val">{{ lastUpdated(p) | translate }}</span>
                                 </div>
                             </div>
                         </div>
@@ -291,18 +294,18 @@ import { XtreamApiService, XtreamStore, XtreamAccountInfo } from '@iptvnator/por
                     <div class="account-grid">
                         <div class="account-prop">
                             <span class="account-prop__label">{{ 'YESTREAM.PLATFORM' | translate }}</span>
-                            <span class="account-prop__val">{{ platformName() }}</span>
+                            <span class="account-prop__val">{{ platformName() | translate }}</span>
                         </div>
                         <div class="account-prop">
-                            <span class="account-prop__label">Model</span>
-                            <span class="account-prop__val">{{ deviceModel() }}</span>
+                            <span class="account-prop__label">{{ 'YESTREAM.MODEL' | translate }}</span>
+                            <span class="account-prop__val">{{ deviceModel() | translate }}</span>
                         </div>
                         <div class="account-prop">
-                            <span class="account-prop__label">Operating System</span>
+                            <span class="account-prop__label">{{ 'YESTREAM.OS' | translate }}</span>
                             <span class="account-prop__val">{{ detectedOs() }}</span>
                         </div>
                         <div class="account-prop">
-                            <span class="account-prop__label">Application Version</span>
+                            <span class="account-prop__label">{{ 'SETTINGS.VERSION' | translate }}</span>
                             <span class="account-prop__val">v0.25.1</span>
                         </div>
                     </div>
@@ -747,6 +750,12 @@ import { XtreamApiService, XtreamStore, XtreamAccountInfo } from '@iptvnator/por
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SettingsAccountSectionComponent {
+    private readonly translate = inject(TranslateService);
+    private readonly locale = toSignal(
+        this.translate.onLangChange.pipe(map(event => toDocumentLanguage(event.lang))),
+        { initialValue: toDocumentLanguage(this.translate.currentLang) }
+    );
+
     readonly cloud = inject(YESTREAM_CLOUD_BRIDGE, { optional: true }) as any;
     private readonly store = inject(Store);
     private readonly xtreamApi = inject(XtreamApiService);
@@ -770,18 +779,18 @@ export class SettingsAccountSectionComponent {
     });
     readonly deviceModel = computed(() => {
         const info = this.cloud?.deviceInfo ? this.cloud.deviceInfo() : null;
-        return info?.model || 'Device';
+        return info?.model || 'YESTREAM.UNKNOWN';
     });
     readonly detectedOs = computed(() => {
         const info = this.cloud?.deviceInfo ? this.cloud.deviceInfo() : null;
         return info?.os || this.osName;
     });
 
-    readonly macAddress = computed(() => this.cloud?.macAddress ? this.cloud.macAddress() : 'Loading...');
+    readonly macAddress = computed(() => this.cloud?.macAddress ? this.cloud.macAddress() : '…');
     readonly deviceKey = computed(() => this.cloud?.deviceKey ? this.cloud.deviceKey() : '...');
     readonly planName = computed(() => {
         const plan = this.cloud?.plan ? this.cloud.plan() : '';
-        return plan === 'FOREVER' || plan === 'LIFETIME' ? 'LIFETIME PRO' : (plan || 'TRIAL');
+        return plan === 'FOREVER' || plan === 'LIFETIME' ? 'YESTREAM.LIFETIME' : (!plan || plan === 'TRIAL' ? 'YESTREAM.TRIAL' : plan);
     });
 
     readonly isActive = computed(() => {
@@ -803,11 +812,11 @@ export class SettingsAccountSectionComponent {
 
     readonly expiresFormatted = computed(() => {
         const plan = this.cloud?.plan ? this.cloud.plan() : '';
-        if (plan === 'FOREVER' || plan === 'LIFETIME') return 'Lifetime (Never Expires)';
+        if (plan === 'FOREVER' || plan === 'LIFETIME') return 'YESTREAM.LIFETIME';
         const expiresAt = this.cloud?.expiresAt ? this.cloud.expiresAt() : '';
-        if (!expiresAt) return 'Never';
+        if (!expiresAt) return 'YESTREAM.NEVER';
         try {
-            return new Date(expiresAt).toLocaleDateString(undefined, {
+            return new Date(expiresAt).toLocaleDateString(this.locale(), {
                 year: 'numeric',
                 month: 'long',
                 day: 'numeric'
@@ -856,6 +865,16 @@ export class SettingsAccountSectionComponent {
     });
 
     readonly userStatus = computed(() => this.xtreamAccountInfo()?.user_info?.status || 'Active');
+    readonly userStatusLabel = computed(() => {
+        const status = this.userStatus();
+        switch (status.toLowerCase()) {
+            case 'active': return 'YESTREAM.ACTIVE';
+            case 'expired': return 'YESTREAM.EXPIRED';
+            case 'suspended': return 'YESTREAM.SUSPENDED';
+            case 'trial': return 'YESTREAM.TRIAL';
+            default: return status;
+        }
+    });
     readonly isTrialUser = computed(() => this.xtreamAccountInfo()?.user_info?.is_trial === '1');
     readonly userCreatedAt = computed(() => this.formatUnixDate(this.xtreamAccountInfo()?.user_info?.created_at));
     readonly userExpDate = computed(() => this.formatUnixDate(this.xtreamAccountInfo()?.user_info?.exp_date));
@@ -912,8 +931,8 @@ export class SettingsAccountSectionComponent {
 
     formatUnixDate(timestamp?: string): string {
         const val = Number.parseInt(timestamp ?? '', 10);
-        if (!Number.isFinite(val) || val <= 0) return 'Never / Unlimited';
-        return new Date(val * 1000).toLocaleDateString();
+        if (!Number.isFinite(val) || val <= 0) return 'YESTREAM.NEVER';
+        return new Date(val * 1000).toLocaleDateString(this.locale());
     }
 
     isXtream(p: any): boolean {
@@ -921,16 +940,16 @@ export class SettingsAccountSectionComponent {
     }
 
     channelCount(p: any): string {
-        if (typeof p.count === 'number' && p.count > 0) return `${p.count} items`;
-        if (Array.isArray(p.playlist?.items)) return `${p.playlist.items.length} items`;
-        return 'Available online';
+        if (typeof p.count === 'number' && p.count > 0) return String(p.count);
+        if (Array.isArray(p.playlist?.items)) return String(p.playlist.items.length);
+        return '—';
     }
 
     lastUpdated(p: any): string {
         const ts = p.updateDate || p.importDate;
-        if (!ts) return 'Unknown';
+        if (!ts) return 'YESTREAM.UNKNOWN';
         try {
-            return new Date(ts).toLocaleString();
+            return new Date(ts).toLocaleString(this.locale());
         } catch {
             return String(ts);
         }

@@ -2663,6 +2663,10 @@
         "DOWNLOAD_RECOVERY": "Um ficheiro na pasta de transferências precisa de atenção"
     },
     "YESTREAM": {
+        "PRO_PLAYER": "Leitor IPTV Pro",
+        "MODEL": "Modelo",
+        "OS": "Sistema operativo",
+        "NEVER": "Nunca",
         "NAV_ACCOUNT": "Conta e Dispositivo",
         "ACCOUNT_DEVICE": "Conta e Dispositivo",
         "ACCOUNT_DEVICE_SUBTITLE": "Identidade do seu dispositivo, assinatura Yestream Pro e informações do provedor IPTV ativo.",

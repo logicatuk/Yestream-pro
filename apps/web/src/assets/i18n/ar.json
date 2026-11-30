@@ -2663,6 +2663,10 @@
         "DOWNLOAD_RECOVERY": "ملف في مجلد التنزيلات يحتاج إلى انتباهك"
     },
     "YESTREAM": {
+        "PRO_PLAYER": "مشغّل IPTV الاحترافي",
+        "MODEL": "الطراز",
+        "OS": "نظام التشغيل",
+        "NEVER": "أبدًا",
         "NAV_ACCOUNT": "الحساب والجهاز",
         "ACCOUNT_DEVICE": "الحساب والجهاز",
         "ACCOUNT_DEVICE_SUBTITLE": "هوية جهازك، واشتراك Yestream Pro، ومعلومات مزود IPTV النشط.",

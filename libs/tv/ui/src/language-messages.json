@@ -670,5 +670,173 @@
     "Actualizar estado",
     "تحديث الحالة",
     "Aggiorna stato"
+  ],
+  "PRO IPTV PLAYER": [
+    "Lecteur IPTV Pro",
+    "Reproductor IPTV Pro",
+    "مشغّل IPTV الاحترافي",
+    "Lettore IPTV Pro"
+  ],
+  "EXPIRED": [
+    "Expiré",
+    "Vencido",
+    "منتهي",
+    "Scaduto"
+  ],
+  "ACTIVE": [
+    "Actif",
+    "Activo",
+    "نشط",
+    "Attivo"
+  ],
+  "SUSPENDED": [
+    "Suspendu",
+    "Suspendido",
+    "معلق",
+    "Sospeso"
+  ],
+  "TRIAL": [
+    "ESSAI",
+    "PRUEBA",
+    "تجريبي",
+    "PROVA"
+  ],
+  "Expires On": [
+    "Date d'expiration",
+    "Fecha de Vencimiento",
+    "تاريخ الانتهاء",
+    "Data di scadenza"
+  ],
+  "ACTIVE PROVIDER": [
+    "Fournisseur IPTV Actif",
+    "Proveedor IPTV Activo",
+    "مزود IPTV النشط",
+    "Provider IPTV Attivo"
+  ],
+  "No Active Playlist": [
+    "Aucune playlist active sélectionnée",
+    "Ninguna lista activa",
+    "لم يتم تحديد أي قائمة تشغيل نشطة",
+    "Nessuna playlist attiva selezionata"
+  ],
+  "Loading QR…": [
+    "Chargement du QR code…",
+    "Cargando el código QR…",
+    "جارٍ تحميل رمز QR…",
+    "Caricamento del codice QR…"
+  ],
+  "Renewal QR code": [
+    "QR code de renouvellement",
+    "Código QR de renovación",
+    "رمز QR للتجديد",
+    "Codice QR per il rinnovo"
+  ],
+  "Checking activation with Yestream Cloud…": [
+    "Vérification de l’activation auprès de Yestream Cloud…",
+    "Verificando la activación con Yestream Cloud…",
+    "جارٍ التحقق من التفعيل عبر Yestream Cloud…",
+    "Verifica dell’attivazione con Yestream Cloud…"
+  ],
+  "Device active! Unlocking TV…": [
+    "Appareil activé ! Déverrouillage en cours…",
+    "Dispositivo activo. Desbloqueando el televisor…",
+    "تم تفعيل الجهاز. جارٍ إلغاء القفل…",
+    "Dispositivo attivo. Sblocco in corso…"
+  ],
+  "Subscription is still expired. Please complete renewal above.": [
+    "L’abonnement a expiré. Veuillez terminer le renouvellement ci-dessus.",
+    "La suscripción sigue caducada. Completa la renovación indicada arriba.",
+    "لا يزال الاشتراك منتهيًا. يُرجى إكمال التجديد أعلاه.",
+    "L’abbonamento è ancora scaduto. Completa il rinnovo indicato sopra."
+  ],
+  "Unable to reach server. Please check internet connection.": [
+    "Serveur inaccessible. Vérifiez votre connexion Internet.",
+    "No se puede acceder al servidor. Comprueba tu conexión a Internet.",
+    "تعذّر الاتصال بالخادم. تحقّق من اتصال الإنترنت.",
+    "Server non raggiungibile. Verifica la connessione Internet."
+  ],
+  "✓ Access restored! Reloading…": [
+    "✓ Accès rétabli ! Rechargement…",
+    "✓ Acceso restablecido. Recargando…",
+    "✓ تمت استعادة الوصول. جارٍ إعادة التحميل…",
+    "✓ Accesso ripristinato. Ricaricamento…"
+  ],
+  "Still expired. Contact your provider or scan the QR code.": [
+    "L’abonnement a expiré. Contactez votre fournisseur ou scannez le QR code.",
+    "La suscripción sigue caducada. Contacta con tu proveedor o escanea el código QR.",
+    "لا يزال الاشتراك منتهيًا. اتصل بمزوّد الخدمة أو امسح رمز QR.",
+    "L’abbonamento è ancora scaduto. Contatta il fornitore o scansiona il codice QR."
+  ],
+  "No backend configured. Connect to a backend first.": [
+    "Aucun serveur configuré. Connectez-vous d’abord à un serveur.",
+    "No hay ningún servidor configurado. Conéctate primero a uno.",
+    "لم يتم إعداد خادم. اتصل بخادم أولًا.",
+    "Nessun server configurato. Connettiti prima a un server."
+  ],
+  "Could not reach backend. Check your network connection.": [
+    "Serveur inaccessible. Vérifiez votre connexion réseau.",
+    "No se pudo acceder al servidor. Comprueba la conexión de red.",
+    "تعذّر الاتصال بالخادم. تحقّق من اتصال الشبكة.",
+    "Server non raggiungibile. Controlla la connessione di rete."
+  ],
+  "Hardware identity, active subscription plan, and server diagnostics.": [
+    "Identité de l’appareil, abonnement actif et diagnostic du serveur.",
+    "Identidad del dispositivo, plan activo y diagnóstico del servidor.",
+    "هوية الجهاز وخطة الاشتراك النشطة وتشخيص الخادم.",
+    "Identità del dispositivo, piano attivo e diagnostica del server."
+  ],
+  "HARDWARE MAC & DEVICE KEY": [
+    "Adresse MAC et clé de l’appareil",
+    "Dirección MAC y clave del dispositivo",
+    "عنوان MAC ومفتاح الجهاز",
+    "Indirizzo MAC e chiave del dispositivo"
+  ],
+  "Model / OS": [
+    "Modèle / système",
+    "Modelo / sistema",
+    "الطراز / نظام التشغيل",
+    "Modello / sistema"
+  ],
+  "App Version": [
+    "Version de l’application",
+    "Versión de la aplicación",
+    "إصدار التطبيق",
+    "Versione dell’app"
+  ],
+  "Server & Provider Information": [
+    "Serveur et fournisseur",
+    "Información del servidor y del proveedor",
+    "معلومات الخادم ومزوّد الخدمة",
+    "Informazioni su server e fornitore"
+  ],
+  "Connected": [
+    "Connecté",
+    "Conectado",
+    "متصل",
+    "Connesso"
+  ],
+  "Server Host": [
+    "Hôte du serveur",
+    "Servidor",
+    "مضيف الخادم",
+    "Host del server"
+  ],
+  "Auto-detected": [
+    "Détection automatique",
+    "Detección automática",
+    "اكتشاف تلقائي",
+    "Rilevamento automatico"
+  ],
+  "Not connected": [
+    "Non connecté",
+    "Sin conexión",
+    "غير متصل",
+    "Non connesso"
+  ],
+  "Direct URL": [
+    "URL directe",
+    "URL directa",
+    "رابط مباشر",
+    "URL diretto"
   ]
 }

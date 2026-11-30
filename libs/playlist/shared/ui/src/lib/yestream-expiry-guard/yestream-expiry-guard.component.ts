@@ -13,7 +13,7 @@ import { YESTREAM_CLOUD_BRIDGE } from '@iptvnator/services';
     imports: [CommonModule, MatButtonModule, MatIconModule, QRCodeComponent, TranslateModule],
     template: `
         @if (isExpired()) {
-            <div class="tv-expiry-lockscreen" role="alertdialog" aria-modal="true" aria-label="Subscription Expired">
+            <div class="tv-expiry-lockscreen" role="alertdialog" aria-modal="true" [attr.aria-label]="'YESTREAM.SUBSCRIPTION_EXPIRED' | translate">
                 <div class="expiry-luxury-container">
                     <!-- 1. BRAND HEADER (Authentic origami bird logo + Yestream) -->
                     <div class="expiry-brand-header">
@@ -27,7 +27,7 @@ import { YESTREAM_CLOUD_BRIDGE } from '@iptvnator/services';
                         />
                         <div class="expiry-brand-text">
                             <span class="brand-title">YESTREAM</span>
-                            <span class="brand-subtitle">PRO IPTV PLAYER</span>
+                            <span class="brand-subtitle">{{ 'YESTREAM.PRO_PLAYER' | translate }}</span>
                         </div>
                     </div>
 
@@ -35,10 +35,10 @@ import { YESTREAM_CLOUD_BRIDGE } from '@iptvnator/services';
                     <div class="expiry-alert-header">
                         <div class="expiry-alert-title">
                             <span class="hourglass-icon">⏳</span>
-                            <h2>Your trial period has expired.</h2>
+                            <h2>{{ 'YESTREAM.ACCESS_PERIOD_ENDED' | translate }}</h2>
                         </div>
                         <p class="expiry-alert-subtitle">
-                            To continue enjoying Live TV, Movies, Series, and the EPG Timeline, please renew or activate your device.
+                            {{ 'YESTREAM.EXPIRY_MESSAGE' | translate }}
                         </p>
                     </div>
 
@@ -56,7 +56,7 @@ import { YESTREAM_CLOUD_BRIDGE } from '@iptvnator/services';
                                     [colorDark]="'#04060b'"
                                 ></qrcode>
                             </div>
-                            <span class="qr-scan-hint">Scan with phone to activate</span>
+                            <span class="qr-scan-hint">{{ 'YESTREAM.SCAN_TO_RENEW' | translate }}</span>
                         </div>
 
                         <div class="expiry-divider"></div>
@@ -64,14 +64,14 @@ import { YESTREAM_CLOUD_BRIDGE } from '@iptvnator/services';
                         <!-- Right: Hardware MAC + Activation Key + Portal URL -->
                         <div class="expiry-details-col">
                             <div class="cred-field-group">
-                                <span class="field-label">DEVICE MAC ADDRESS</span>
+                                <span class="field-label">{{ 'YESTREAM.MAC_ADDRESS' | translate }}</span>
                                 <div class="field-value-pill mac-pill">
                                     <code>{{ mac() || 'DA:E5:4A:7C:18:3F' }}</code>
                                     <button
                                         type="button"
                                         class="copy-btn"
                                         (click)="copyText(mac() || 'DA:E5:4A:7C:18:3F', 'mac')"
-                                        title="Copy MAC"
+                                        [title]="'YESTREAM.COPY_MAC' | translate"
                                     >
                                         <mat-icon>{{ copiedField === 'mac' ? 'check' : 'content_copy' }}</mat-icon>
                                     </button>
@@ -79,14 +79,14 @@ import { YESTREAM_CLOUD_BRIDGE } from '@iptvnator/services';
                             </div>
 
                             <div class="cred-field-group">
-                                <span class="field-label">DEVICE ACTIVATION KEY</span>
+                                <span class="field-label">{{ 'YESTREAM.DEVICE_KEY' | translate }}</span>
                                 <div class="field-value-pill key-pill">
                                     <code class="key-value">{{ key() || '187828' }}</code>
                                     <button
                                         type="button"
                                         class="copy-btn"
                                         (click)="copyText(key() || '187828', 'key')"
-                                        title="Copy Key"
+                                        [title]="'YESTREAM.COPY_KEY' | translate"
                                     >
                                         <mat-icon>{{ copiedField === 'key' ? 'check' : 'content_copy' }}</mat-icon>
                                     </button>
@@ -94,7 +94,7 @@ import { YESTREAM_CLOUD_BRIDGE } from '@iptvnator/services';
                             </div>
 
                             <div class="cred-field-group">
-                                <span class="field-label">PORTAL URL</span>
+                                <span class="field-label">{{ 'YESTREAM.WEB_PORTAL' | translate }}</span>
                                 <a
                                     href="https://yestream.ai.studio/"
                                     target="_blank"
@@ -118,14 +118,14 @@ import { YESTREAM_CLOUD_BRIDGE } from '@iptvnator/services';
                             (click)="checkAndUnlock()"
                         >
                             <mat-icon [class.spinning]="isLoading()">sync</mat-icon>
-                            <span>{{ isLoading() ? 'Checking…' : '↻ Refresh Status' }}</span>
+                            <span>{{ (isLoading() ? 'YESTREAM.CHECKING_STATUS' : 'YESTREAM.CHECK_STATUS_UNLOCK') | translate }}</span>
                         </button>
                     </div>
 
                     <!-- 5. FEEDBACK NOTICE -->
-                    @if (checkNotice()) {
+                    @if (checkNotice(); as notice) {
                         <p class="expiry-result-msg" role="status">
-                            {{ checkNotice() }}
+                            {{ notice | translate }}
                         </p>
                     }
                 </div>
@@ -620,9 +620,9 @@ export class YestreamExpiryGuardComponent {
         await this.cloud.syncFromCloud();
 
         if (this.cloud.isExpired && !this.cloud.isExpired()) {
-            this.checkNotice.set('Subscription successfully renewed! Unlocking…');
+            this.checkNotice.set('YESTREAM.ACTIVATION_SUCCESS');
         } else {
-            this.checkNotice.set('Subscription is still expired. Please complete renewal above.');
+            this.checkNotice.set('YESTREAM.ACTIVATION_STILL_EXPIRED');
         }
     }
 }

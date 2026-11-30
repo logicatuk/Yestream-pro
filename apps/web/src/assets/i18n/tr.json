@@ -2663,6 +2663,10 @@
         "DOWNLOAD_RECOVERY": "İndirme klasöründeki bir dosya ilgi bekliyor"
     },
     "YESTREAM": {
+        "PRO_PLAYER": "Profesyonel IPTV oynatıcı",
+        "MODEL": "Model",
+        "OS": "İşletim sistemi",
+        "NEVER": "Hiçbir zaman",
         "NAV_ACCOUNT": "Hesap ve Cihaz",
         "ACCOUNT_DEVICE": "Hesap ve Cihaz",
         "ACCOUNT_DEVICE_SUBTITLE": "Cihaz kimliğiniz, Yestream Pro aboneliğiniz ve aktif IPTV sağlayıcı bilgileriniz.",

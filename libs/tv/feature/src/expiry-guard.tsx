@@ -81,7 +81,7 @@ export function TvExpiryGuard({
                     }} />
                     <div class="expiry-brand-text">
                         <span class="brand-title">YESTREAM</span>
-                        <span class="brand-subtitle">PRO IPTV PLAYER</span>
+                        <span class="brand-subtitle">{tr("PRO IPTV PLAYER")}</span>
                     </div>
                 </div>
 
@@ -100,9 +100,9 @@ export function TvExpiryGuard({
                     <div class="expiry-qr-col">
                         <div class="qr-white-card">
                             {qrUrl ? (
-                                <img src={qrUrl} alt="Renewal QR Code" class="expiry-qr-image" />
+                                <img src={qrUrl} alt={tr("Renewal QR code")} class="expiry-qr-image" />
                             ) : (
-                                <div class="qr-loading-box">Loading QR…</div>
+                                <div class="qr-loading-box">{tr("Loading QR…")}</div>
                             )}
                         </div>
                         <span class="qr-scan-hint">{tr("Scan with phone to activate")}</span>
@@ -146,7 +146,7 @@ export function TvExpiryGuard({
                     </button>
                 </div>
 
-                {msg ? <p class="expiry-result-msg" role="status">{msg}</p> : null}
+                {msg ? <p class="expiry-result-msg" role="status">{tr(msg)}</p> : null}
             </div>
         </div>
     );

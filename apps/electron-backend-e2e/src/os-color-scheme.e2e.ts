@@ -250,7 +250,6 @@ test.describe('App theme over the OS colour scheme', () => {
                         name: 'welcome-sources',
                         scope: sources,
                         texts: [
-                            sources.locator('.welcome-sources__body'),
                             sources.locator('.source-card__name').first(),
                             sources.locator('.source-card__needs').first(),
                             sources.locator('.source-card__chip').first(),

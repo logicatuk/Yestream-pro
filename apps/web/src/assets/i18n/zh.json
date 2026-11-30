@@ -2663,6 +2663,10 @@
         "DOWNLOAD_RECOVERY": "下载文件夹中的一个文件需要处理"
     },
     "YESTREAM": {
+        "PRO_PLAYER": "专业 IPTV 播放器",
+        "MODEL": "型号",
+        "OS": "操作系统",
+        "NEVER": "永不过期",
         "NAV_ACCOUNT": "账户与设备",
         "ACCOUNT_DEVICE": "账户与设备",
         "ACCOUNT_DEVICE_SUBTITLE": "您的硬件设备标识、Yestream Pro 订阅信息以及当前活跃的 IPTV 提供商。",

@@ -20,15 +20,6 @@ interface FeatureCard {
     electronOnly?: boolean;
 }
 
-interface SourceCard {
-    type: PlaylistType;
-    icon: string;
-    nameKey: string;
-    needsKey: string;
-    addLabelKey: string;
-    contentKeys: readonly string[];
-}
-
 const FEATURE_CARDS: readonly FeatureCard[] = [
     {
         icon: 'live_tv',
@@ -50,46 +41,6 @@ const FEATURE_CARDS: readonly FeatureCard[] = [
         titleKey: 'HOME.PLAYLISTS.FEATURE_OFFLINE_TITLE',
         descKey: 'HOME.PLAYLISTS.FEATURE_OFFLINE_DESC',
         electronOnly: true,
-    },
-];
-
-const SOURCE_CARDS: readonly SourceCard[] = [
-    {
-        type: 'url',
-        icon: SOURCE_TYPE_ICONS.m3u,
-        nameKey: 'HOME.PLAYLISTS.FEATURE_M3U',
-        needsKey: 'HOME.PLAYLISTS.SOURCE_M3U_NEEDS',
-        addLabelKey: 'HOME.PLAYLISTS.SOURCE_M3U_ADD',
-        contentKeys: [
-            'HOME.PLAYLISTS.CONTENT_LIVE',
-            'HOME.PLAYLISTS.CONTENT_EPG',
-        ],
-    },
-    {
-        type: 'xtream',
-        icon: SOURCE_TYPE_ICONS.xtream,
-        nameKey: 'HOME.PLAYLISTS.FEATURE_XTREAM',
-        needsKey: 'HOME.PLAYLISTS.SOURCE_XTREAM_NEEDS',
-        addLabelKey: 'HOME.PLAYLISTS.SOURCE_XTREAM_ADD',
-        contentKeys: [
-            'HOME.PLAYLISTS.CONTENT_LIVE',
-            'HOME.PLAYLISTS.CONTENT_VOD',
-            'HOME.PLAYLISTS.CONTENT_SERIES',
-            'HOME.PLAYLISTS.CONTENT_EPG',
-        ],
-    },
-    {
-        type: 'stalker',
-        icon: SOURCE_TYPE_ICONS.stalker,
-        nameKey: 'HOME.PLAYLISTS.FEATURE_STALKER',
-        needsKey: 'HOME.PLAYLISTS.SOURCE_STALKER_NEEDS',
-        addLabelKey: 'HOME.PLAYLISTS.SOURCE_STALKER_ADD',
-        contentKeys: [
-            'HOME.PLAYLISTS.CONTENT_LIVE',
-            'HOME.PLAYLISTS.CONTENT_VOD',
-            'HOME.PLAYLISTS.CONTENT_SERIES',
-            'HOME.PLAYLISTS.CONTENT_EPG',
-        ],
     },
 ];
 
@@ -124,7 +75,13 @@ export class EmptyStateComponent {
     readonly secondaryActionClicked = output<void>();
 
     readonly featureCards = FEATURE_CARDS;
-    readonly sourceCards = SOURCE_CARDS;
+    readonly sourceIcon = SOURCE_TYPE_ICONS.stalker;
+    readonly contentKeys = [
+        'HOME.PLAYLISTS.CONTENT_LIVE',
+        'HOME.PLAYLISTS.CONTENT_VOD',
+        'HOME.PLAYLISTS.CONTENT_SERIES',
+        'HOME.PLAYLISTS.CONTENT_EPG',
+    ];
 
     onAddPlaylist(type?: PlaylistType): void {
         this.addPlaylistClicked.emit(type);

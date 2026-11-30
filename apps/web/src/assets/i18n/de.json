@@ -2663,6 +2663,10 @@
         "DOWNLOAD_RECOVERY": "Eine Datei im Download-Ordner braucht deine Aufmerksamkeit"
     },
     "YESTREAM": {
+        "PRO_PLAYER": "IPTV-Player Pro",
+        "MODEL": "Modell",
+        "OS": "Betriebssystem",
+        "NEVER": "Nie",
         "NAV_ACCOUNT": "Konto & Gerät",
         "ACCOUNT_DEVICE": "Konto & Gerät",
         "ACCOUNT_DEVICE_SUBTITLE": "Ihre Geräteidentität, Yestream Pro-Abonnement und aktive IPTV-Anbieterinformationen.",
