@@ -4,34 +4,62 @@ import {
     loadStoredTvRegistration,
     registerTvDevice,
     detectTvPlatform,
+    setTvOwnerLock,
+    syncTvDevice,
     TvDeviceRegistration,
-    YESTREAM_CLOUD_ORIGIN,
 } from '@iptvnator/tv/data-access';
 import { TvModel } from './use-tv';
 
-export function TvAccountDetails({ tv }: { tv: TvModel }) {
+export function TvAccountDetails({
+    tv,
+    onOpenTransfer,
+}: {
+    tv: TvModel;
+    onOpenTransfer?: () => void;
+}) {
     const [registration, setRegistration] = useState<TvDeviceRegistration | null>(
         loadStoredTvRegistration()
     );
-    const [copied, setCopied] = useState<string>('');
+    const [lockBusy, setLockBusy] = useState(false);
+    const [lockError, setLockError] = useState('');
 
     useEffect(() => {
         let mounted = true;
-        void registerTvDevice().then((reg) => {
-            if (mounted) setRegistration(reg);
-        });
+        const stored = loadStoredTvRegistration();
+        if (stored?.credential) {
+            void syncTvDevice(stored).then((res) => {
+                if (mounted && res.registration) setRegistration(res.registration);
+            });
+        } else {
+            void registerTvDevice().then((reg) => {
+                if (mounted) setRegistration(reg);
+            });
+        }
         return () => {
             mounted = false;
         };
     }, []);
 
+    async function handleToggleLock() {
+        if (!registration || lockBusy) return;
+        setLockBusy(true);
+        setLockError('');
+        const res = await setTvOwnerLock(registration, !registration.ownerLock);
+        setLockBusy(false);
+        if (res.ok && res.registration) {
+            setRegistration(res.registration);
+        } else {
+            setLockError(res.error || 'Could not update device lock.');
+        }
+    }
+
     const activeSource = tv.data.sources.find((s) => s.id === tv.data.activeId);
     const platformInfo = detectTvPlatform();
 
-    const mac = registration?.mac || '36:C2:EF:41:0C:7C';
-    const key = registration?.key6 || registration?.deviceKey || '466761';
-    const plan = registration?.plan || 'YEAR_1';
-    const status = registration?.status || 'active';
+    const mac = registration?.mac || '—';
+    const key = registration?.key6 || registration?.deviceKey || '—';
+    const plan = registration?.plan || '—';
+    const status = registration?.status || '—';
     const expiresAt = registration?.expiresAt
         ? new Date(registration.expiresAt).toLocaleDateString(tvLanguage, {
               year: 'numeric',
@@ -98,6 +126,45 @@ export function TvAccountDetails({ tv }: { tv: TvModel }) {
                     <div class="grid-item">
                         <span class="grid-label">{tr("Expires On")}</span>
                         <span class="grid-value highlight">{expiresAt}</span>
+                    </div>
+                </div>
+
+                <div class="tv-security-row">
+                    <div>
+                        <span class="grid-label">{tr("Lock my device")}</span>
+                        <p class="muted" style="margin: 4px 0 0; font-size: 16px;">
+                            {registration?.ownerLock
+                                ? 'ON: Reinstalling requires MAC + 6-digit key before playlists unlock.'
+                                : 'OFF (Default): Reinstalling restores playlists automatically.'}
+                        </p>
+                        {lockError ? (
+                            <p class="tv-recovery-error" role="alert" style="margin: 6px 0 0; font-size: 16px;">
+                                {lockError}
+                            </p>
+                        ) : null}
+                    </div>
+                    <div class="tv-security-actions">
+                        <button
+                            type="button"
+                            class="tv-lock-toggle-btn"
+                            disabled={lockBusy || !registration?.credential}
+                            onClick={() => void handleToggleLock()}
+                        >
+                            {lockBusy
+                                ? 'Saving…'
+                                : registration?.ownerLock
+                                ? 'Lock ON · Turn OFF'
+                                : 'Lock OFF · Turn ON'}
+                        </button>
+                        {onOpenTransfer ? (
+                            <button
+                                type="button"
+                                class="tv-lock-toggle-btn"
+                                onClick={onOpenTransfer}
+                            >
+                                Restore from another device
+                            </button>
+                        ) : null}
                     </div>
                 </div>
             </div>

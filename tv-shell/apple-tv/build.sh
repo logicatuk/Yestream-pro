@@ -21,12 +21,18 @@ fi
 
 SDK_PATH="$(xcrun --sdk ${SDK} --show-sdk-path)"
 
+EXTRA_SWIFT_FLAGS=()
+if [ "${TARGET}" = "simulator" ]; then
+    EXTRA_SWIFT_FLAGS=(-Xlinker -sectcreate -Xlinker __TEXT -Xlinker __entitlements -Xlinker Resources/SimulatorEntitlements.plist)
+fi
+
 echo "==> Compiling Swift sources with ${SDK}..."
 xcrun --sdk ${SDK} swiftc \
     -target "${TRIPLE}" \
     -sdk "${SDK_PATH}" \
     -O \
     -parse-as-library \
+    "${EXTRA_SWIFT_FLAGS[@]}" \
     -o "${APP_BUNDLE}/Yestream TV" \
     Sources/Models/*.swift \
     Sources/Services/*.swift \

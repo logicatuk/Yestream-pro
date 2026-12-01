@@ -1,14 +1,42 @@
 import { Injectable, signal, computed, inject, Injector } from '@angular/core';
 import { Store } from '@ngrx/store';
 import { PlaylistActions } from '@iptvnator/m3u-state';
-import { Playlist, XTREAM_CONTENT_TYPES } from '@iptvnator/shared/interfaces';
+import {
+    computeV1Fingerprint,
+    DerivedHardwareIdentity,
+    DeviceBootView,
+    DeviceErrorResponse,
+    DeviceRecoverRequest,
+    DeviceRegisterRequest,
+    DeviceRegisterResponse,
+    isValidKey6,
+    isValidMacAddress,
+    normalizeMacInput,
+    OwnerLockResponse,
+    Playlist,
+    XTREAM_CONTENT_TYPES,
+    YestreamPlatformKey,
+} from '@iptvnator/shared/interfaces';
 import { normalizePlaylistUrl } from '@iptvnator/shared/m3u-utils';
 import { PlaylistsService, DataService } from '@iptvnator/services';
 import { firstValueFrom } from 'rxjs';
 
 export const YESTREAM_CLOUD_ORIGIN = 'https://yestream-405211835468.europe-west2.run.app';
 const YESTREAM_STORAGE_KEY = 'yestream_device_identity_v1';
+const YESTREAM_LEGACY_RAW_ID_KEY = 'yestream_raw_hardware_id';
 const YESTREAM_ID_MAP_KEY = 'yestream_id_mapping_v1';
+const NATIVE_BRIDGE_TIMEOUT_MS = 4000;
+
+interface NativeIdentityRead extends DerivedHardwareIdentity {
+    ok: boolean;
+    error?: string;
+}
+
+interface StoredCredentialSnapshot {
+    credential: string | null;
+    mac: string | null;
+    key6: string | null;
+}
 
 export interface YestreamCloudPlaylist {
     id: string;
@@ -48,23 +76,62 @@ export class YestreamCloudService {
         return this.injector.get(DataService);
     }
 
-    readonly registration = signal<any>(null);
+    readonly registration = signal<DeviceRegisterResponse | null>(null);
     readonly loading = signal<boolean>(false);
+    readonly verifying = signal<boolean>(false);
     readonly syncLoading = signal<boolean>(false);
     readonly error = signal<string | null>(null);
     readonly cloudPlaylists = signal<YestreamCloudPlaylist[]>([]);
     readonly configVersion = signal<number>(0);
 
+    readonly bootView = signal<DeviceBootView>('loading');
+    readonly playlistsLocked = signal<boolean>(false);
+    readonly recoveryError = signal<string | null>(null);
+    readonly recoveryCooldown = signal<boolean>(false);
+    readonly recoveryLoading = signal<boolean>(false);
+    readonly identityReadError = signal<string | null>(null);
+    readonly ownerLock = signal<boolean>(false);
+    readonly ownerLockLoading = signal<boolean>(false);
+    readonly ownerLockError = signal<string | null>(null);
+    readonly autoRestoreNotice = signal<string | null>(null);
+    readonly transferModalOpen = signal<boolean>(false);
+    readonly conflictBanner = signal<{
+        message: string;
+        recoveryPortalUrl?: string;
+        activateUrl?: string;
+    } | null>(null);
+
+    private latestIdentity: DerivedHardwareIdentity = {
+        hardwareFingerprint: null,
+        hwidStrength: 'weak',
+    };
+    private activeCredential: string | null = null;
+    private registerInFlight: Promise<void> | null = null;
+    private autoRestoreNoticeTimer: ReturnType<typeof setTimeout> | null = null;
+
     readonly macAddress = computed(() => this.registration()?.mac ?? '');
     readonly deviceKey = computed(() => this.registration()?.key6 ?? this.registration()?.deviceKey ?? '');
-    readonly plan = computed(() => this.registration()?.plan ?? 'TRIAL');
-    readonly status = computed(() => this.registration()?.status ?? 'trial');
+    readonly plan = computed(() => this.registration()?.plan ?? '');
+    readonly status = computed(() => this.registration()?.status ?? '');
     readonly expiresAt = computed(() => this.registration()?.expiresAt ?? '');
+    readonly remainingDays = computed(() => this.registration()?.remainingDays ?? null);
     readonly portalLoginUrl = computed(() => this.registration()?.portalLoginUrl ?? '');
+    readonly recoveryPortalUrl = computed(
+        () => this.registration()?.recoveryPortalUrl || this.registration()?.portalLoginUrl || ''
+    );
+    readonly activateUrl = computed(() => this.registration()?.activateUrl ?? '');
+    readonly recoveryMessage = computed(() => this.registration()?.recoveryMessage ?? null);
+    readonly requiresRecovery = computed(
+        () => Boolean(this.registration()?.requiresRecovery) || this.bootView() === 'recovery'
+    );
 
     readonly isExpired = computed(() => {
         const reg = this.registration();
         if (!reg) return false;
+        if (reg.requiresRecovery) return false;
+        if (typeof reg.accessAllowed === 'boolean') {
+            return !reg.accessAllowed;
+        }
         if (reg.status === 'expired' || reg.status === 'suspended') return true;
         if (reg.plan === 'FOREVER' || reg.plan === 'LIFETIME') return false;
         if (reg.expiresAt && reg.serverTime) {
@@ -76,29 +143,90 @@ export class YestreamCloudService {
     private idMap: Record<string, string> = {}; // localId -> cloudId
 
     constructor() {
-        this.loadStoredIdentity();
+        this.loadLegacyDisplayFallback();
         this.loadIdMap();
-        void this.registerDevice();
-    }
-
-    private loadStoredIdentity(): void {
-        try {
-            const raw = localStorage.getItem(YESTREAM_STORAGE_KEY);
-            if (raw) {
-                const parsed = JSON.parse(raw);
-                if (parsed && parsed.mac) {
-                    this.registration.set(parsed);
-                }
-            }
-        } catch {
-            // ignore
+        if (typeof window !== 'undefined') {
+            void this.registerDevice();
         }
     }
 
-    private saveIdentity(data: any): void {
-        this.registration.set(data);
+    private hasElectronBridge(): boolean {
+        return typeof window !== 'undefined' && Boolean((window as any).electron?.yestreamGetHardwareIdentity);
+    }
+
+    private hasAndroidBridge(): boolean {
+        return typeof window !== 'undefined' && typeof (window as any).TvShell?.postMessage === 'function';
+    }
+
+    private hasIosBridge(): boolean {
+        return (
+            typeof window !== 'undefined' &&
+            typeof (window as any).webkit?.messageHandlers?.YestreamDevice?.postMessage === 'function'
+        );
+    }
+
+    private loadLegacyLocalRecord(): Record<string, any> | null {
         try {
-            localStorage.setItem(YESTREAM_STORAGE_KEY, JSON.stringify(data));
+            const raw = localStorage.getItem(YESTREAM_STORAGE_KEY);
+            if (!raw) return null;
+            const parsed = JSON.parse(raw);
+            return parsed && typeof parsed === 'object' ? parsed : null;
+        } catch {
+            return null;
+        }
+    }
+
+    private loadLegacyDisplayFallback(): void {
+        const legacy = this.loadLegacyLocalRecord();
+        if (legacy?.mac) {
+            this.registration.set({
+                mac: legacy.mac,
+                key6: legacy.key6 ?? null,
+                deviceKey: legacy.deviceKey ?? legacy.key6 ?? null,
+                credential: null,
+                status: legacy.status,
+                plan: legacy.plan,
+                expiresAt: legacy.expiresAt,
+                accessAllowed: legacy.accessAllowed,
+                remainingDays: legacy.remainingDays,
+                ownerLock: Boolean(legacy.ownerLock),
+                portalLoginUrl: legacy.portalLoginUrl,
+                activateUrl: legacy.activateUrl,
+            });
+            this.ownerLock.set(Boolean(legacy.ownerLock));
+        }
+    }
+
+    private saveDisplayCache(
+        reg: DeviceRegisterResponse,
+        persistCredentialInWebStorage: boolean
+    ): void {
+        this.registration.set(reg);
+        if (typeof reg.ownerLock === 'boolean') {
+            this.ownerLock.set(reg.ownerLock);
+        }
+        try {
+            // Never persist hardwareFingerprint or hwidStrength to storage.
+            const safeSnapshot: Record<string, unknown> = {
+                deviceId: reg.deviceId,
+                mac: reg.mac,
+                key6: reg.key6,
+                deviceKey: reg.deviceKey,
+                status: reg.status,
+                plan: reg.plan,
+                expiresAt: reg.expiresAt,
+                remainingDays: reg.remainingDays,
+                accessAllowed: reg.accessAllowed,
+                ownerLock: Boolean(reg.ownerLock),
+                portalLoginUrl: reg.portalLoginUrl,
+                activateUrl: reg.activateUrl,
+                serverTime: reg.serverTime,
+            };
+            if (persistCredentialInWebStorage && reg.credential) {
+                safeSnapshot['credential'] = reg.credential;
+            }
+            localStorage.setItem(YESTREAM_STORAGE_KEY, JSON.stringify(safeSnapshot));
+            localStorage.removeItem(YESTREAM_LEGACY_RAW_ID_KEY);
         } catch {
             // ignore
         }
@@ -123,37 +251,231 @@ export class YestreamCloudService {
         }
     }
 
-    private async sha256Hex(message: string): Promise<string> {
-        const msgBuffer = new TextEncoder().encode(message);
-        const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
-        const hashArray = Array.from(new Uint8Array(hashBuffer));
-        return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+    private invokeAndroidBridge<T = any>(
+        command: string,
+        extraArgs: string[] = []
+    ): Promise<T> {
+        return new Promise((resolve, reject) => {
+            const tvShell = (window as any).TvShell;
+            if (!tvShell || typeof tvShell.postMessage !== 'function') {
+                reject(new Error('Android TvShell bridge unavailable'));
+                return;
+            }
+            const requestId = `and_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+            let settled = false;
+            const cleanup = () => {
+                clearTimeout(timer);
+                tvShell.removeEventListener?.('message', onMessage);
+            };
+            const onMessage = (event: MessageEvent) => {
+                try {
+                    const data =
+                        typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+                    if (data?.type === 'yestreamDeviceReply' && data?.requestId === requestId) {
+                        settled = true;
+                        cleanup();
+                        resolve(data as T);
+                    }
+                } catch {
+                    // ignore unrelated bridge messages
+                }
+            };
+            const timer = setTimeout(() => {
+                if (settled) return;
+                settled = true;
+                cleanup();
+                reject(new Error(`Android bridge ${command} timed out`));
+            }, NATIVE_BRIDGE_TIMEOUT_MS);
+
+            tvShell.addEventListener?.('message', onMessage);
+            tvShell.postMessage(JSON.stringify([command, requestId, ...extraArgs]));
+        });
     }
 
-    private async getOrCreateHardwareIdentity(forceNew = false): Promise<{ mac: string; fp: string }> {
-        let rawId = forceNew ? null : localStorage.getItem('yestream_raw_hardware_id');
-        if (!rawId) {
-            const screenInfo = `${window.screen.width}x${window.screen.height}x${window.screen.colorDepth}`;
-            const navInfo = `${navigator.userAgent}-${navigator.language}-${Date.now()}-${Math.random()}`;
-            rawId = `${navInfo}-${screenInfo}`;
+    private invokeIosBridge<T = any>(
+        action: string,
+        payload?: Record<string, unknown>
+    ): Promise<T> {
+        return new Promise((resolve, reject) => {
+            const handler = (window as any).webkit?.messageHandlers?.YestreamDevice;
+            if (!handler || typeof handler.postMessage !== 'function') {
+                reject(new Error('iOS YestreamDevice handler unavailable'));
+                return;
+            }
+            const requestId = `ios_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+            const win = window as any;
+            if (!win.__yestreamPendingIosCallbacks) {
+                win.__yestreamPendingIosCallbacks = new Map<string, (data: any) => void>();
+            }
+            if (!win.__yestreamNativeDeviceReply) {
+                win.__yestreamNativeDeviceReply = (data: any) => {
+                    const cb = data?.requestId
+                        ? win.__yestreamPendingIosCallbacks.get(data.requestId)
+                        : null;
+                    if (cb) {
+                        cb(data);
+                    }
+                };
+            }
+
+            let settled = false;
+            const timer = setTimeout(() => {
+                if (settled) return;
+                settled = true;
+                win.__yestreamPendingIosCallbacks.delete(requestId);
+                reject(new Error(`iOS bridge ${action} timed out`));
+            }, NATIVE_BRIDGE_TIMEOUT_MS);
+
+            win.__yestreamPendingIosCallbacks.set(requestId, (data: any) => {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                win.__yestreamPendingIosCallbacks.delete(requestId);
+                resolve(data as T);
+            });
+
+            handler.postMessage({ action, requestId, payload: payload ?? {} });
+        });
+    }
+
+    private async readProtectedCredential(): Promise<StoredCredentialSnapshot> {
+        if (this.hasElectronBridge()) {
             try {
-                localStorage.setItem('yestream_raw_hardware_id', rawId);
+                const res = await (window as any).electron.yestreamLoadDeviceCredential();
+                return {
+                    credential: res?.credential ?? null,
+                    mac: res?.mac ?? null,
+                    key6: res?.key6 ?? null,
+                };
             } catch {
-                // ignore
+                return { credential: null, mac: null, key6: null };
+            }
+        }
+        if (this.hasAndroidBridge()) {
+            try {
+                const res = await this.invokeAndroidBridge<StoredCredentialSnapshot>('loadDeviceCredential');
+                return {
+                    credential: res?.credential ?? null,
+                    mac: res?.mac ?? null,
+                    key6: res?.key6 ?? null,
+                };
+            } catch {
+                return { credential: null, mac: null, key6: null };
+            }
+        }
+        if (this.hasIosBridge()) {
+            try {
+                const res = await this.invokeIosBridge<StoredCredentialSnapshot>('loadDeviceCredential');
+                return {
+                    credential: res?.credential ?? null,
+                    mac: res?.mac ?? null,
+                    key6: res?.key6 ?? null,
+                };
+            } catch {
+                return { credential: null, mac: null, key6: null };
+            }
+        }
+        const legacy = this.loadLegacyLocalRecord();
+        return {
+            credential: legacy?.['credential'] ?? null,
+            mac: legacy?.['mac'] ?? null,
+            key6: legacy?.['key6'] ?? null,
+        };
+    }
+
+    private async writeProtectedCredential(snapshot: {
+        credential?: string | null;
+        mac?: string | null;
+        key6?: string | null;
+    }): Promise<void> {
+        if (snapshot.credential) {
+            this.activeCredential = snapshot.credential;
+        }
+        if (this.hasElectronBridge()) {
+            await (window as any).electron.yestreamSaveDeviceCredential(snapshot);
+            return;
+        }
+        if (this.hasAndroidBridge()) {
+            await this.invokeAndroidBridge('saveDeviceCredential', [JSON.stringify(snapshot)]);
+            return;
+        }
+        if (this.hasIosBridge()) {
+            await this.invokeIosBridge('saveDeviceCredential', snapshot);
+        }
+    }
+
+    private async deriveOsIdentity(): Promise<NativeIdentityRead> {
+        if (this.hasElectronBridge()) {
+            try {
+                const res = await (window as any).electron.yestreamGetHardwareIdentity();
+                return {
+                    ok: Boolean(res?.ok && res?.hardwareFingerprint),
+                    hardwareFingerprint: res?.hardwareFingerprint ?? null,
+                    hwidStrength: res?.hwidStrength === 'strong' && res?.hardwareFingerprint ? 'strong' : 'weak',
+                    error: res?.error,
+                };
+            } catch (err) {
+                return {
+                    ok: false,
+                    hardwareFingerprint: null,
+                    hwidStrength: 'weak',
+                    error: err instanceof Error ? err.message : String(err),
+                };
             }
         }
 
-        const fp = await this.sha256Hex(`yestream-pro-fp:${rawId}`);
-        const macHash = await this.sha256Hex(`yestream-pro-mac:${rawId}`);
-
-        const macBytes: number[] = [];
-        for (let i = 0; i < 6; i++) {
-            macBytes.push(parseInt(macHash.slice(i * 2, i * 2 + 2), 16));
+        if (this.hasAndroidBridge()) {
+            try {
+                const res = await this.invokeAndroidBridge<{ rawOsId?: string | null }>('getHardwareId');
+                const derived = await computeV1Fingerprint('android', res?.rawOsId ?? null);
+                if (!derived.hardwareFingerprint) {
+                    return {
+                        ok: false,
+                        hardwareFingerprint: null,
+                        hwidStrength: 'weak',
+                        error: 'ANDROID_ID unavailable or rejected',
+                    };
+                }
+                return { ok: true, ...derived };
+            } catch (err) {
+                return {
+                    ok: false,
+                    hardwareFingerprint: null,
+                    hwidStrength: 'weak',
+                    error: err instanceof Error ? err.message : String(err),
+                };
+            }
         }
-        macBytes[0] = (macBytes[0] & 0xfe) | 0x02;
 
-        const mac = macBytes.map(b => b.toString(16).padStart(2, '0').toUpperCase()).join(':');
-        return { mac, fp };
+        if (this.hasIosBridge()) {
+            try {
+                const res = await this.invokeIosBridge<{ rawOsId?: string | null; error?: string }>('getHardwareId');
+                const derived = await computeV1Fingerprint('ios', res?.rawOsId ?? null);
+                if (!derived.hardwareFingerprint) {
+                    return {
+                        ok: false,
+                        hardwareFingerprint: null,
+                        hwidStrength: 'weak',
+                        error: res?.error || 'iOS Keychain UUID unavailable',
+                    };
+                }
+                return { ok: true, ...derived };
+            } catch (err) {
+                return {
+                    ok: false,
+                    hardwareFingerprint: null,
+                    hwidStrength: 'weak',
+                    error: err instanceof Error ? err.message : String(err),
+                };
+            }
+        }
+
+        // Standard Browser Web: always weak => null (never invent a browser fingerprint).
+        return {
+            ok: true,
+            hardwareFingerprint: null,
+            hwidStrength: 'weak',
+        };
     }
 
     static detectDevicePlatform(): { platform: string; model: string; os: string; appVersion: string } {
@@ -242,65 +564,400 @@ export class YestreamCloudService {
 
     readonly deviceInfo = computed(() => YestreamCloudService.detectDevicePlatform());
 
-    async registerDevice(forceNewHardware = false): Promise<void> {
-        this.loading.set(true);
-        this.error.set(null);
+    async retryHardwareIdentity(): Promise<void> {
+        await this.registerDevice();
+    }
 
+    dismissConflictBanner(): void {
+        this.conflictBanner.set(null);
+    }
+
+    dismissAutoRestoreNotice(): void {
+        if (this.autoRestoreNoticeTimer) {
+            clearTimeout(this.autoRestoreNoticeTimer);
+            this.autoRestoreNoticeTimer = null;
+        }
+        this.autoRestoreNotice.set(null);
+    }
+
+    private showAutoRestoreNotice(message: string): void {
+        this.dismissAutoRestoreNotice();
+        this.autoRestoreNotice.set(message);
+        this.autoRestoreNoticeTimer = setTimeout(() => {
+            this.autoRestoreNotice.set(null);
+            this.autoRestoreNoticeTimer = null;
+        }, 8000);
+    }
+
+    openTransferRecovery(): void {
+        this.recoveryError.set(null);
+        this.recoveryCooldown.set(false);
+        this.transferModalOpen.set(true);
+    }
+
+    closeTransferRecovery(): void {
+        this.recoveryError.set(null);
+        this.transferModalOpen.set(false);
+    }
+
+    async setOwnerLock(ownerLock: boolean): Promise<boolean> {
+        const credential = this.activeCredential || this.registration()?.credential;
+        if (!credential) {
+            this.ownerLockError.set('Device is not registered yet.');
+            return false;
+        }
+
+        this.ownerLockLoading.set(true);
+        this.ownerLockError.set(null);
         try {
-            const stored = forceNewHardware ? null : this.registration();
-            let mac: string;
-            let fp: string;
+            const res = await fetch(`${YESTREAM_CLOUD_ORIGIN}/api/v1/device/owner-lock`, {
+                method: 'PATCH',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${credential}`,
+                },
+                body: JSON.stringify({ ownerLock }),
+            });
 
-            if (stored?.mac && stored?.credential && !forceNewHardware) {
-                mac = stored.mac;
-                fp = stored.hardwareFingerprint || (await this.getOrCreateHardwareIdentity()).fp;
-            } else {
-                const hw = await this.getOrCreateHardwareIdentity(forceNewHardware);
-                mac = hw.mac;
-                fp = hw.fp;
+            if (res.status === 401) {
+                this.activeCredential = null;
+                this.ownerLockError.set('Session expired. Re-verifying device...');
+                await this.registerDevice();
+                return false;
             }
 
+            if (!res.ok) {
+                const errData = (await res.json().catch(() => ({}))) as DeviceErrorResponse;
+                this.ownerLockError.set(errData.error || `Failed to update lock (HTTP ${res.status})`);
+                return false;
+            }
+
+            const data = (await res.json().catch(() => ({ ownerLock }))) as OwnerLockResponse;
+            const confirmedLock = Boolean(data.ownerLock);
+            this.ownerLock.set(confirmedLock);
+            const current = this.registration();
+            if (current) {
+                this.saveDisplayCache(
+                    { ...current, ownerLock: confirmedLock },
+                    !this.isNativeStoragePlatform()
+                );
+            }
+            return true;
+        } catch (err) {
+            this.ownerLockError.set(err instanceof Error ? err.message : String(err));
+            return false;
+        } finally {
+            this.ownerLockLoading.set(false);
+        }
+    }
+
+    async registerDevice(): Promise<void> {
+        if (this.registerInFlight) {
+            return this.registerInFlight;
+        }
+        this.registerInFlight = this.performRegisterDevice().finally(() => {
+            this.registerInFlight = null;
+        });
+        return this.registerInFlight;
+    }
+
+    private isNativeStoragePlatform(): boolean {
+        return this.hasElectronBridge() || this.hasAndroidBridge() || this.hasIosBridge();
+    }
+
+    private applyAuthoritativeStatusView(data: DeviceRegisterResponse): void {
+        if (data.accessAllowed === false || data.status === 'expired' || data.status === 'suspended') {
+            this.bootView.set('expired');
+        } else {
+            this.bootView.set('home');
+        }
+    }
+
+    private async performRegisterDevice(): Promise<void> {
+        this.loading.set(true);
+        this.verifying.set(true);
+        this.error.set(null);
+        this.identityReadError.set(null);
+
+        try {
+            const secure = await this.readProtectedCredential();
+            const legacy = this.loadLegacyLocalRecord();
+            const credential = secure.credential || legacy?.['credential'] || undefined;
+            const legacyMac = !secure.credential && legacy?.['mac'] ? String(legacy['mac']) : undefined;
+            const hasExistingAccount = Boolean(credential || legacyMac || secure.mac);
+
+            if (credential) {
+                this.activeCredential = credential;
+            }
+
+            const osIdentity = await this.deriveOsIdentity();
+            if (!osIdentity.ok && hasExistingAccount) {
+                // Rule 2 safety gate: NEVER send null/random identity on an existing account.
+                this.identityReadError.set(osIdentity.error || 'Unable to verify hardware identity');
+                this.playlistsLocked.set(true);
+                this.bootView.set('retry');
+                return;
+            }
+
+            // Brand-new install fallback: strictly enforce weak => hardwareFingerprint: null.
+            const effectiveIdentity: DerivedHardwareIdentity = osIdentity.ok
+                ? {
+                      hardwareFingerprint: osIdentity.hardwareFingerprint,
+                      hwidStrength: osIdentity.hwidStrength,
+                  }
+                : { hardwareFingerprint: null, hwidStrength: 'weak' };
+
+            this.latestIdentity = effectiveIdentity;
+
             const devInfo = YestreamCloudService.detectDevicePlatform();
-            const payload = {
-                mac,
-                hardwareFingerprint: fp,
-                credential: stored?.credential || undefined,
+            const payload: DeviceRegisterRequest = {
+                hardwareFingerprint:
+                    effectiveIdentity.hwidStrength === 'weak'
+                        ? null
+                        : effectiveIdentity.hardwareFingerprint,
+                hwidStrength: effectiveIdentity.hwidStrength,
                 platform: devInfo.platform,
                 model: devInfo.model,
                 os: devInfo.os,
-                appVersion: devInfo.appVersion
+                appVersion: devInfo.appVersion,
             };
+            if (credential) payload.credential = credential;
+            if (legacyMac) payload.mac = legacyMac;
 
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 12000);
             const res = await fetch(`${YESTREAM_CLOUD_ORIGIN}/api/v1/devices/register`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            });
+                body: JSON.stringify(payload),
+                signal: controller.signal,
+            }).finally(() => clearTimeout(timeoutId));
+
+            if (res.status === 403) {
+                const errData = (await res.json().catch(() => ({}))) as DeviceErrorResponse;
+                this.error.set(errData.error || 'This device has been decommissioned. Contact support.');
+                this.playlistsLocked.set(true);
+                this.bootView.set('decommissioned');
+                return;
+            }
+
+            if (res.status === 409) {
+                const errData = (await res.json().catch(() => ({}))) as DeviceErrorResponse;
+                this.error.set(errData.error || 'Device identity conflict.');
+
+                if (errData.code === 'mac_already_claimed') {
+                    this.playlistsLocked.set(true);
+                    if (legacyMac) {
+                        this.registration.set({
+                            ...(this.registration() || {}),
+                            mac: legacyMac,
+                            key6: null,
+                            deviceKey: null,
+                            credential: null,
+                            requiresRecovery: true,
+                            playlistsLocked: true,
+                            recoveryPortalUrl: errData.recoveryPortalUrl ?? null,
+                            activateUrl: errData.activateUrl ?? null,
+                            recoveryMessage: errData.error ?? null,
+                        });
+                    }
+                    this.bootView.set('recovery');
+                    return;
+                }
+
+                // hardware_fingerprint_conflict: NEVER mutate or auto-retry with a different fingerprint.
+                if (credential && this.registration()?.mac) {
+                    this.conflictBanner.set({
+                        message:
+                            errData.error ||
+                            'This device hardware is linked to another account. Use Transfer License or contact support.',
+                        recoveryPortalUrl: errData.recoveryPortalUrl,
+                        activateUrl: errData.activateUrl,
+                    });
+                    this.applyAuthoritativeStatusView(this.registration()!);
+                } else {
+                    this.playlistsLocked.set(true);
+                    this.registration.set({
+                        ...(this.registration() || {}),
+                        mac: this.registration()?.mac || legacyMac || '',
+                        key6: null,
+                        deviceKey: null,
+                        credential: null,
+                        recoveryPortalUrl: errData.recoveryPortalUrl ?? null,
+                        activateUrl: errData.activateUrl ?? null,
+                        recoveryMessage: errData.error ?? null,
+                    });
+                    this.bootView.set('conflict');
+                }
+                return;
+            }
+
+            if (res.status === 429) {
+                const errData = (await res.json().catch(() => ({}))) as DeviceErrorResponse;
+                this.error.set(
+                    errData.error || 'Too many restore attempts — wait 15 minutes before retrying.'
+                );
+                const current = this.registration();
+                if (current && (this.activeCredential || current.credential)) {
+                    this.applyAuthoritativeStatusView(current);
+                }
+                return;
+            }
 
             if (!res.ok) {
-                const errData = await res.json().catch(() => ({}));
-                // If 409 conflict: MAC was registered with another fingerprint, auto-recover by rolling a fresh identity
-                if (res.status === 409 && !forceNewHardware) {
-                    console.warn('[YestreamCloud] MAC conflict, generating fresh hardware identity...');
-                    return await this.registerDevice(true);
-                }
+                const errData = (await res.json().catch(() => ({}))) as DeviceErrorResponse;
                 throw new Error(errData.error || `HTTP ${res.status}`);
             }
 
-            const data = await res.json();
-            this.saveIdentity({
-                ...stored,
-                ...data,
-                hardwareFingerprint: fp,
-                status: data.status || stored?.status,
-                plan: data.plan || stored?.plan,
-                expiresAt: data.expiresAt || stored?.expiresAt
+            const data = (await res.json()) as DeviceRegisterResponse;
+            if (typeof data.ownerLock === 'boolean') {
+                this.ownerLock.set(data.ownerLock);
+            }
+
+            if (data.status === 'decommissioned') {
+                this.activeCredential = null;
+                this.error.set('This device has been decommissioned. Contact support.');
+                this.playlistsLocked.set(true);
+                this.bootView.set('decommissioned');
+                return;
+            }
+
+            if (data.requiresRecovery || !data.credential) {
+                // Owner lock ON (or legacy player build): require MAC + key6 before unlocking playlists.
+                this.activeCredential = null;
+                this.playlistsLocked.set(true);
+                this.transferModalOpen.set(false);
+                this.registration.set({
+                    ...data,
+                    credential: null,
+                    key6: null,
+                    deviceKey: null,
+                    playlistsLocked: true,
+                    requiresRecovery: true,
+                });
+                this.bootView.set('recovery');
+                return;
+            }
+
+            // 200 or 201 with credential: persist securely and clear any legacy raw ID.
+            await this.writeProtectedCredential({
+                credential: data.credential,
+                mac: data.mac,
+                key6: data.key6 ?? data.deviceKey ?? null,
             });
+            this.saveDisplayCache(data, !this.isNativeStoragePlatform());
+            this.playlistsLocked.set(Boolean(data.playlistsLocked));
+            this.recoveryError.set(null);
+            this.recoveryCooldown.set(false);
+            this.transferModalOpen.set(false);
+            this.applyAuthoritativeStatusView(data);
+
+            if (data.recoveredAuto) {
+                this.showAutoRestoreNotice('Device recognized - your playlists were restored.');
+                await this.syncFromCloud();
+            } else if (res.status === 200 && !data.playlistsLocked) {
+                void this.syncFromCloud();
+            }
         } catch (err: unknown) {
             const msg = err instanceof Error ? err.message : String(err);
             this.error.set(msg);
+            // Temporary offline/network failure must preserve existing registration & never invent a trial.
+            const current = this.registration();
+            if (current && (this.activeCredential || current.credential)) {
+                this.applyAuthoritativeStatusView(current);
+            }
         } finally {
             this.loading.set(false);
+            this.verifying.set(false);
+        }
+    }
+
+    async recoverDevice(macInput: string, key6Input: string): Promise<boolean> {
+        const cleanMac = normalizeMacInput(macInput);
+        const cleanKey6 = key6Input.trim();
+        this.recoveryError.set(null);
+        this.recoveryCooldown.set(false);
+
+        if (!isValidMacAddress(cleanMac) || !isValidKey6(cleanKey6)) {
+            this.recoveryError.set(
+                'Enter a valid MAC address (AA:BB:CC:DD:EE:FF) and 6-digit device key.'
+            );
+            return false;
+        }
+
+        this.recoveryLoading.set(true);
+        try {
+            const osIdentity =
+                this.latestIdentity.hwidStrength === 'strong' && this.latestIdentity.hardwareFingerprint
+                    ? this.latestIdentity
+                    : await this.deriveOsIdentity();
+
+            const devInfo = YestreamCloudService.detectDevicePlatform();
+            const payload: DeviceRecoverRequest = {
+                mac: cleanMac,
+                key6: cleanKey6,
+                hardwareFingerprint:
+                    osIdentity.hwidStrength === 'weak' ? null : osIdentity.hardwareFingerprint,
+                hwidStrength: osIdentity.hwidStrength,
+                platform: devInfo.platform,
+                model: devInfo.model,
+                os: devInfo.os,
+                appVersion: devInfo.appVersion,
+            };
+
+            const res = await fetch(`${YESTREAM_CLOUD_ORIGIN}/api/v1/devices/recover`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+            });
+
+            if (res.status === 401) {
+                this.recoveryError.set('Invalid MAC address or 6-digit device key');
+                return false;
+            }
+            if (res.status === 429) {
+                this.recoveryCooldown.set(true);
+                this.recoveryError.set('Too many attempts — wait 10 minutes before retrying');
+                return false;
+            }
+            if (res.status === 409) {
+                const errData = (await res.json().catch(() => ({}))) as DeviceErrorResponse;
+                this.recoveryError.set(errData.error || 'This device is linked to another account.');
+                this.bootView.set('conflict');
+                return false;
+            }
+            if (!res.ok) {
+                const errData = (await res.json().catch(() => ({}))) as DeviceErrorResponse;
+                this.recoveryError.set(errData.error || `Recovery failed (HTTP ${res.status})`);
+                return false;
+            }
+
+            const data = (await res.json()) as DeviceRegisterResponse;
+            if (!data.credential) {
+                this.recoveryError.set('Recovery response did not include a credential.');
+                return false;
+            }
+
+            await this.writeProtectedCredential({
+                credential: data.credential,
+                mac: data.mac,
+                key6: data.key6 ?? data.deviceKey ?? cleanKey6,
+            });
+            this.saveDisplayCache(data, !this.isNativeStoragePlatform());
+            this.playlistsLocked.set(false);
+            this.conflictBanner.set(null);
+            this.transferModalOpen.set(false);
+            if (typeof data.ownerLock === 'boolean') {
+                this.ownerLock.set(data.ownerLock);
+            }
+            this.applyAuthoritativeStatusView(data);
+            await this.syncFromCloud();
+            return true;
+        } catch (err) {
+            this.recoveryError.set(err instanceof Error ? err.message : String(err));
+            return false;
+        } finally {
+            this.recoveryLoading.set(false);
         }
     }
 
@@ -308,16 +965,20 @@ export class YestreamCloudService {
      * Manual reload triggered by user: pulls playlists from Cloud API and synchronizes.
      */
     async syncFromCloud(): Promise<void> {
-        let reg = this.registration();
-        if (!reg?.credential) {
-            await this.registerDevice();
-            reg = this.registration();
+        if (this.playlistsLocked() || this.bootView() === 'recovery' || this.bootView() === 'retry') {
+            return;
         }
-        if (!reg?.credential) {
+        let credential = this.activeCredential || this.registration()?.credential;
+        if (!credential) {
+            await this.registerDevice();
+            credential = this.activeCredential || this.registration()?.credential;
+        }
+        if (!credential || this.playlistsLocked()) {
             this.syncLoading.set(false);
             return;
         }
 
+        const reg = this.registration();
         this.syncLoading.set(true);
         try {
             const controller = new AbortController();
@@ -325,28 +986,62 @@ export class YestreamCloudService {
 
             const res = await fetch(`${YESTREAM_CLOUD_ORIGIN}/api/v1/device/sync`, {
                 headers: {
-                    'Authorization': `Bearer ${reg.credential}`
+                    Authorization: `Bearer ${credential}`,
                 },
-                signal: controller.signal
+                signal: controller.signal,
             }).finally(() => clearTimeout(timeoutId));
 
             if (!res.ok) {
                 if (res.status === 401) {
                     console.warn('[YestreamCloud] Credential rejected (401), re-registering...');
+                    this.activeCredential = null;
                     await this.registerDevice();
                 }
                 return;
             }
 
-            const data: YestreamSyncResponse = await res.json();
-            if (data.status) {
-                this.saveIdentity({
+            const data: YestreamSyncResponse & {
+                accessAllowed?: boolean;
+                remainingDays?: number;
+                activateUrl?: string;
+                ownerLock?: boolean;
+                device?: Partial<DeviceRegisterResponse>;
+                entitlement?: Partial<DeviceRegisterResponse>;
+            } = await res.json();
+            const nextStatus = data.entitlement?.status || data.device?.status || data.status || reg?.status;
+            const nextPlan = data.entitlement?.plan || data.device?.plan || data.plan || reg?.plan;
+            const nextExpiry = data.entitlement?.expiresAt || data.device?.expiresAt || data.expiresAt || reg?.expiresAt;
+            const nextOwnerLock =
+                typeof data.device?.ownerLock === 'boolean'
+                    ? data.device.ownerLock
+                    : typeof data.ownerLock === 'boolean'
+                    ? data.ownerLock
+                    : reg?.ownerLock;
+            if (typeof nextOwnerLock === 'boolean') {
+                this.ownerLock.set(nextOwnerLock);
+            }
+            const nextAccessAllowed =
+                typeof data.entitlement?.accessAllowed === 'boolean'
+                    ? data.entitlement.accessAllowed
+                    : typeof data.accessAllowed === 'boolean'
+                    ? data.accessAllowed
+                    : reg?.accessAllowed;
+
+            if (reg) {
+                const updated: DeviceRegisterResponse = {
                     ...reg,
-                    status: data.status,
-                    plan: data.plan || reg.plan,
-                    expiresAt: data.expiresAt || reg.expiresAt,
-                    serverTime: data.serverTime || reg.serverTime
-                });
+                    credential,
+                    status: nextStatus,
+                    plan: nextPlan,
+                    expiresAt: nextExpiry,
+                    accessAllowed: nextAccessAllowed,
+                    ownerLock: nextOwnerLock,
+                    remainingDays: data.entitlement?.remainingDays ?? data.remainingDays ?? reg.remainingDays,
+                    activateUrl: data.activateUrl || reg.activateUrl,
+                    serverTime: data.serverTime || reg.serverTime,
+                };
+                this.saveDisplayCache(updated, !this.isNativeStoragePlatform());
+                this.applyAuthoritativeStatusView(updated);
             }
 
             this.configVersion.set(data.configVersion || 0);
@@ -545,16 +1240,16 @@ export class YestreamCloudService {
      * When user adds or edits a playlist inside the app, push it to cloud.
      */
     async pushPlaylistToCloud(playlist: Partial<Playlist>): Promise<void> {
-        if (this.isReconciling) {
-            // Do not echo cloud reconciliation back to cloud
+        if (this.isReconciling || this.playlistsLocked()) {
+            // Do not echo cloud reconciliation or push while playlists are locked
             return;
         }
-        let reg = this.registration();
-        if (!reg?.credential) {
+        let credential = this.activeCredential || this.registration()?.credential;
+        if (!credential) {
             await this.registerDevice();
-            reg = this.registration();
+            credential = this.activeCredential || this.registration()?.credential;
         }
-        if (!reg?.credential) {
+        if (!credential || this.playlistsLocked()) {
             console.warn('[YestreamCloud] Device registration not ready for cloud push');
             return;
         }
@@ -607,7 +1302,7 @@ export class YestreamCloudService {
             const res = await fetch(`${YESTREAM_CLOUD_ORIGIN}/api/v1/device/playlists`, {
                 method: 'POST',
                 headers: {
-                    'Authorization': `Bearer ${reg.credential}`,
+                    'Authorization': `Bearer ${credential}`,
                     'Content-Type': 'application/json'
                 },
                 body: JSON.stringify(payload)
@@ -632,16 +1327,16 @@ export class YestreamCloudService {
      * When user deletes a playlist inside the app, delete it from cloud.
      */
     async deletePlaylistFromCloud(playlistId: string): Promise<void> {
-        if (this.isReconciling) {
-            // Do not echo cloud reconciliation deletions back to cloud
+        if (this.isReconciling || this.playlistsLocked()) {
+            // Do not echo cloud reconciliation or delete while playlists are locked
             return;
         }
-        let reg = this.registration();
-        if (!reg?.credential) {
+        let credential = this.activeCredential || this.registration()?.credential;
+        if (!credential) {
             await this.registerDevice();
-            reg = this.registration();
+            credential = this.activeCredential || this.registration()?.credential;
         }
-        if (!reg?.credential) return;
+        if (!credential || this.playlistsLocked()) return;
 
         try {
             let targetId = this.idMap[playlistId] ||
@@ -669,7 +1364,7 @@ export class YestreamCloudService {
             const res = await fetch(`${YESTREAM_CLOUD_ORIGIN}/api/v1/device/playlists/${targetId}`, {
                 method: 'DELETE',
                 headers: {
-                    'Authorization': `Bearer ${reg.credential}`
+                    'Authorization': `Bearer ${credential}`
                 }
             });
 

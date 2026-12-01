@@ -2,6 +2,8 @@
 <component name="SettingsScreen" extends="Group">
     <interface>
         <field id="onBack" type="boolean" value="false" />
+        <field id="ownerLockState" type="boolean" value="false" onChange="onOwnerLockUpdated" />
+        <field id="selectedSettingAction" alwaysNotify="true" type="string" value="" />
     </interface>
 
     <children>

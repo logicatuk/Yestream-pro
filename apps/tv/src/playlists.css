@@ -905,3 +905,61 @@
 .tv-expiry-lockscreen .expiry-qr-image { width: 100%; height: 100%; }
 .tv-expiry-lockscreen .field-label { font-size: var(--tv-type-eyebrow); }
 .tv-expiry-lockscreen .cred-field-group { margin-bottom: 12px; }
+.tv-status-chips { display: flex; flex-wrap: wrap; gap: 10px; }
+.tv-status-chip {
+    padding: 6px 12px; border-radius: 6px; font-size: 16px; font-weight: 700;
+    background: rgba(56, 189, 248, 0.16); color: #38bdf8;
+}
+.tv-status-chip.expired { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
+.tv-recovery-input {
+    width: 100%; box-sizing: border-box; padding: 12px 16px; border-radius: 8px;
+    border: 2px solid rgba(255, 255, 255, 0.2); background: rgba(0, 0, 0, 0.45);
+    color: #fff; font-family: monospace; font-size: 22px; font-weight: 700; letter-spacing: 2px;
+}
+.tv-recovery-input:focus { border-color: #38bdf8; outline: none; }
+.tv-recovery-key { letter-spacing: 6px; }
+.tv-pin-pad { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.tv-pin-btn {
+    min-width: 52px; height: 48px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.08); color: #fff; font-size: 20px; font-weight: 700; cursor: pointer;
+}
+.tv-pin-btn:focus { background: #38bdf8; color: #04060b; border-color: #38bdf8; outline: none; }
+.tv-recovery-error { color: #f87171; font-size: 20px; font-weight: 700; margin: 12px 0; }
+.tv-conflict-banner {
+    position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 9500;
+    display: flex; align-items: center; gap: 16px; padding: 12px 24px; border-radius: 10px;
+    background: rgba(185, 28, 28, 0.95); color: #fff; font-size: 18px; font-weight: 600;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+.tv-conflict-dismiss {
+    background: #fff; color: #0f172a; border: none; padding: 6px 14px; border-radius: 6px;
+    font-weight: 700; font-size: 16px; cursor: pointer;
+}
+.tv-restore-toast {
+    position: fixed; bottom: 24px; right: 24px; z-index: 9500;
+    display: flex; align-items: center; gap: 16px; padding: 14px 22px; border-radius: 10px;
+    background: rgba(15, 23, 42, 0.96); border: 1px solid rgba(52, 211, 153, 0.55);
+    color: #ecfdf5; font-size: 18px; font-weight: 600;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+}
+.tv-recovery-input.is-readonly { opacity: 0.78; background: rgba(15, 23, 42, 0.75); }
+.tv-field-label-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.tv-inline-link {
+    background: transparent; border: none; color: #38bdf8; font-size: 16px; font-weight: 600;
+    text-decoration: underline; cursor: pointer; padding: 2px 6px;
+}
+.tv-inline-link:focus { outline: 2px solid #38bdf8; border-radius: 4px; }
+.expiry-btn.secondary-cancel {
+    background: transparent; border: 1px solid rgba(255, 255, 255, 0.35); color: #e2e8f0;
+}
+.tv-security-row {
+    margin-top: 18px; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.12);
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+}
+.tv-security-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.tv-lock-toggle-btn {
+    padding: 10px 18px; border-radius: 8px; border: 1px solid rgba(56, 189, 248, 0.45);
+    background: rgba(56, 189, 248, 0.15); color: #e0f2fe; font-size: 16px; font-weight: 700; cursor: pointer;
+}
+.tv-lock-toggle-btn:focus { background: #38bdf8; color: #04060b; outline: none; }
+.tv-lock-toggle-btn:disabled { opacity: 0.55; cursor: not-allowed; }

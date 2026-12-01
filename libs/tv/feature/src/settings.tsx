@@ -13,9 +13,11 @@ import { TvAccountDetails } from './account-details';
 export function Settings({
     tv,
     buildInfo,
+    onOpenTransfer,
 }: {
     tv: TvModel;
     buildInfo: TvBuildInfo;
+    onOpenTransfer?: () => void;
 }) {
     const memory = useRef<SettingsMemory>({
         category: settingsCategories[0][0],
@@ -71,7 +73,7 @@ export function Settings({
                         }}
                     >
                         {id === 'account' ? (
-                            <TvAccountDetails tv={tv} />
+                            <TvAccountDetails tv={tv} onOpenTransfer={onOpenTransfer} />
                         ) : id === 'appearance' ? (
                             <SettingsPreferences
                                 tv={tv}

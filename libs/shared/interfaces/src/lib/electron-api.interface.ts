@@ -794,6 +794,28 @@ export interface ElectronBridgeApi {
     ) => () => void;
     getAppVersion: () => Promise<string>;
     platform: string;
+    yestreamGetHardwareIdentity?: () => Promise<{
+        ok: boolean;
+        hardwareFingerprint: string | null;
+        hwidStrength: 'strong' | 'weak';
+        error?: string;
+    }>;
+    yestreamLoadDeviceCredential?: () => Promise<{
+        credential: string | null;
+        mac: string | null;
+        key6: string | null;
+        encrypted: boolean;
+    }>;
+    yestreamSaveDeviceCredential?: (payload: {
+        credential?: string | null;
+        mac?: string | null;
+        key6?: string | null;
+    }) => Promise<{
+        credential: string | null;
+        mac: string | null;
+        key6: string | null;
+        encrypted: boolean;
+    }>;
     getAppUpdateStatus: () => Promise<ElectronBridgeAppUpdateStatus>;
     checkForAppUpdate: () => Promise<ElectronBridgeAppUpdateStatus>;
     downloadAppUpdate: () => Promise<ElectronBridgeAppUpdateStatus>;

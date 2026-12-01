@@ -1,4 +1,4 @@
-function deviceRequest(url as string, credential as string, payload as dynamic) as object
+function deviceRequest(url as string, credential as string, payload as dynamic, methodOverride = "" as string) as object
     port = CreateObject("roMessagePort")
     transfer = CreateObject("roUrlTransfer")
     transfer.SetPort(port)
@@ -7,6 +7,7 @@ function deviceRequest(url as string, credential as string, payload as dynamic) 
     transfer.InitClientCertificates()
     transfer.AddHeader("Content-Type", "application/json")
     if credential <> "" then transfer.AddHeader("Authorization", "Bearer " + credential)
+    if methodOverride <> "" then transfer.SetRequest(methodOverride)
     if payload = invalid
         started = transfer.AsyncGetToString()
     else
@@ -20,10 +21,12 @@ function deviceRequest(url as string, credential as string, payload as dynamic) 
         return result
     end if
     result.code = event.GetResponseCode()
-    if result.code >= 200 and result.code < 300
-        result.data = ParseJson(event.GetString())
-        result.ok = type(result.data) = "roAssociativeArray"
+    body = event.GetString()
+    if body <> invalid and body <> ""
+        parsed = ParseJson(body)
+        if type(parsed) = "roAssociativeArray" then result.data = parsed
     end if
+    result.ok = (result.code >= 200 and result.code < 300 and type(result.data) = "roAssociativeArray")
     return result
 end function
 
@@ -32,8 +35,19 @@ function registerDevice(payload as object) as object
     return deviceRequest(cfg.registerEndpoint, "", payload)
 end function
 
+function recoverDevice(payload as object) as object
+    cfg = getYestreamConfig()
+    return deviceRequest(cfg.recoverEndpoint, "", payload)
+end function
+
 function syncPlaylists(credential as string) as object
     cfg = getYestreamConfig()
     if credential = "" then return { ok: false, code: 401, data: invalid }
     return deviceRequest(cfg.syncEndpoint, credential, invalid)
+end function
+
+function setDeviceOwnerLock(credential as string, ownerLock as boolean) as object
+    cfg = getYestreamConfig()
+    if credential = "" then return { ok: false, code: 401, data: invalid }
+    return deviceRequest(cfg.ownerLockEndpoint, credential, { ownerLock: ownerLock }, "PATCH")
 end function

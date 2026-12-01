@@ -34,6 +34,19 @@ export function stageVegaPackage(workspace) {
         input + '/manifest.toml',
         template.replace('__TV_VERSION__', app.version)
     );
+    const indexPath = input + '/index.html';
+    if (existsSync(indexPath)) {
+        const html = readFileSync(indexPath, 'utf8');
+        if (!html.includes('name="yestream-tv-runtime"')) {
+            writeFileSync(
+                indexPath,
+                html.replace(
+                    '<head>',
+                    '<head><meta name="yestream-tv-runtime" content="vega">'
+                )
+            );
+        }
+    }
 
     verifyVegaPackage(input);
     return input;

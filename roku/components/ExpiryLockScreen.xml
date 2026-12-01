@@ -1,12 +1,20 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <component name="ExpiryLockScreen" extends="Group">
     <interface>
-        <field id="macAddress" type="string" alias="macDisplay.text" />
-        <field id="deviceKey" type="string" alias="keyDisplay.text" />
+        <field id="mode" type="string" value="loading" onChange="onModeChanged" />
+        <field id="manualTransfer" type="boolean" value="false" onChange="onModeChanged" />
+        <field id="macAddress" type="string" value="" onChange="onIdentityChanged" />
+        <field id="deviceKey" type="string" value="" onChange="onIdentityChanged" />
+        <field id="portalUrl" type="string" value="" onChange="onPortalUrlChanged" />
+        <field id="statusSummary" type="string" value="" onChange="onIdentityChanged" />
+        <field id="recoveryMessage" type="string" value="" onChange="onModeChanged" />
+        <field id="recoveryError" type="string" value="" onChange="onErrorChanged" />
+        <field id="recoveryCooldown" type="boolean" value="false" />
         <field id="entitlement" type="assocarray" value="" />
         <field id="isLoading" type="boolean" value="false" />
-        <field id="checkNotice" type="string" value="" />
+        <field id="checkNotice" type="string" value="" onChange="onNoticeChanged" />
         <field id="selectedAction" alwaysNotify="true" type="string" value="" />
+        <field id="recoveryPayload" alwaysNotify="true" type="assocarray" value="" />
     </interface>
 
     <children>
@@ -18,53 +26,67 @@
         <Label text="YESTREAM" font="font:LargeBoldSystemFont" color="#FFFFFF" translation="[882, 38]" />
         <Label text="PRO IPTV PLAYER" font="font:SmallBoldSystemFont" color="#38BDF8" translation="[884, 80]" />
 
-        <!-- Lock Hero Card -->
-        <Group id="lockCard" translation="[460, 150]" width="1000" height="720">
-            <Rectangle width="1000" height="720" color="#0F172A" />
-            <Rectangle width="1000" height="4" color="#EF4444" opacity="0.8" />
+        <!-- Lock / Gate Hero Card -->
+        <Group id="lockCard" translation="[360, 140]" width="1200" height="820">
+            <Rectangle width="1200" height="820" color="#0F172A" />
+            <Rectangle id="accentBar" width="1200" height="4" color="#38BDF8" opacity="0.85" />
 
-            <!-- Expiry Badge -->
-            <Group id="badgeGroup" translation="[360, 35]">
-                <Rectangle width="280" height="38" color="#EF4444" opacity="0.18" />
-                <Label id="badgeText" text="TRIAL PERIOD EXPIRED" font="font:SmallBoldSystemFont" color="#F87171" horizAlign="center" width="280" translation="[0, 8]" />
+            <!-- Status Badge -->
+            <Group id="badgeGroup" translation="[410, 32]">
+                <Rectangle id="badgeBg" width="380" height="38" color="#38BDF8" opacity="0.18" />
+                <Label id="badgeText" text="VERIFYING DEVICE" font="font:SmallBoldSystemFont" color="#38BDF8" horizAlign="center" width="380" translation="[0, 8]" />
             </Group>
 
             <!-- Title & Description -->
-            <Label id="titleLabel" text="Your trial period has expired." font="font:LargeBoldSystemFont" color="#FFFFFF" horizAlign="center" width="1000" translation="[0, 95]" />
-            <Label id="descLabel" text="To continue enjoying Live TV, Movies, Series, and EPG Timeline, please renew or activate your device." font="font:SmallSystemFont" color="#94A3B8" horizAlign="center" width="900" wrap="true" translation="[50, 145]" />
+            <Label id="titleLabel" text="Verifying device license..." font="font:LargeBoldSystemFont" color="#FFFFFF" horizAlign="center" width="1200" translation="[0, 88]" />
+            <Label id="descLabel" text="Please wait while Yestream verifies your Roku hardware identity." font="font:SmallSystemFont" color="#94A3B8" horizAlign="center" width="1080" wrap="true" translation="[60, 140]" />
 
-            <!-- Credentials Box (Split Screen: QR Code + MAC/Key) -->
-            <!-- Left: QR Code -->
-            <Poster id="qrImage" uri="pkg:/images/activation-portal.png" width="200" height="200" translation="[140, 215]" />
-            <Label text="Scan with phone to activate" font="font:SmallSystemFont" color="#94A3B8" horizAlign="center" width="240" translation="[120, 430]" />
+            <!-- Split Area -->
+            <Group id="splitArea" visible="false">
+                <!-- Left: QR Code -->
+                <Poster id="qrImage" uri="pkg:/images/activation-portal.png" width="220" height="220" translation="[130, 225]" />
+                <Label id="qrHint" text="Scan with phone" font="font:SmallSystemFont" color="#94A3B8" horizAlign="center" width="260" translation="[110, 460]" />
 
-            <!-- Divider -->
-            <Rectangle width="1" height="250" color="#1E293B" translation="[480, 210]" />
+                <!-- Divider -->
+                <Rectangle width="1" height="320" color="#1E293B" translation="[470, 210]" />
 
-            <!-- Right: Device Credentials -->
-            <Group translation="[530, 215]">
-                <Label text="DEVICE MAC ADDRESS" font="font:SmallBoldSystemFont" color="#64748B" />
-                <Rectangle width="380" height="48" color="#1E293B" translation="[0, 28]" />
-                <Label id="macDisplay" text="" font="font:MediumBoldSystemFont" color="#FFFFFF" translation="[20, 39]" />
+                <!-- Right: Device Credentials & Recovery Controls -->
+                <Group translation="[520, 215]">
+                    <Label id="statusLine" text="" font="font:SmallBoldSystemFont" color="#38BDF8" translation="[0, 0]" />
 
-                <Label text="DEVICE ACTIVATION KEY" font="font:SmallBoldSystemFont" color="#64748B" translation="[0, 95]" />
-                <Rectangle width="380" height="48" color="#1E293B" translation="[0, 123]" />
-                <Label id="keyDisplay" text="" font="font:MediumBoldSystemFont" color="#38BDF8" translation="[20, 134]" />
+                    <Label text="DEVICE MAC ADDRESS" font="font:SmallBoldSystemFont" color="#64748B" translation="[0, 38]" />
+                    <Rectangle id="macBoxBg" width="540" height="50" color="#1E293B" translation="[0, 66]" />
+                    <Label id="macDisplay" text="" font="font:MediumBoldSystemFont" color="#FFFFFF" translation="[20, 77]" />
 
-                <Label text="PORTAL URL" font="font:SmallBoldSystemFont" color="#475569" translation="[0, 190]" />
-                <Label id="portalLink" text="https://yestream.ai.studio/" font="font:SmallSystemFont" color="#94A3B8" translation="[0, 215]" />
+                    <Label id="keyCaption" text="6-DIGIT DEVICE KEY" font="font:SmallBoldSystemFont" color="#64748B" translation="[0, 134]" />
+                    <Rectangle id="keyBoxBg" width="540" height="50" color="#1E293B" translation="[0, 162]" />
+                    <Label id="keyDisplay" text="" font="font:MediumBoldSystemFont" color="#38BDF8" translation="[20, 173]" />
+
+                    <Label text="PORTAL URL" font="font:SmallBoldSystemFont" color="#475569" translation="[0, 232]" />
+                    <Label id="portalLink" text="https://yestream.ai.studio/" font="font:SmallSystemFont" color="#94A3B8" width="580" translation="[0, 258]" />
+                </Group>
             </Group>
 
-            <!-- Action Button: Refresh Status -->
-            <Group id="btnRefresh" translation="[380, 560]">
-                <Rectangle id="btnRefreshBg" width="240" height="52" color="#38BDF8" />
-                <Label id="btnRefreshText" text="↻  Refresh Status" font="font:MediumBoldSystemFont" color="#020617" horizAlign="center" width="240" translation="[0, 14]" />
+            <!-- Action Buttons Row -->
+            <Group id="actionsRow" translation="[240, 620]" visible="false">
+                <Group id="btnSecondary" translation="[0, 0]" visible="false">
+                    <Rectangle id="btnSecondaryBg" width="320" height="54" color="#1E293B" />
+                    <Label id="btnSecondaryText" text="Edit MAC / Key" font="font:SmallBoldSystemFont" color="#FFFFFF" horizAlign="center" width="320" translation="[0, 15]" />
+                </Group>
+
+                <Group id="btnPrimary" translation="[360, 0]">
+                    <Rectangle id="btnPrimaryBg" width="360" height="54" color="#38BDF8" />
+                    <Label id="btnPrimaryText" text="↻  Refresh Status" font="font:MediumBoldSystemFont" color="#020617" horizAlign="center" width="360" translation="[0, 14]" />
+                </Group>
             </Group>
 
-            <!-- Status Notice -->
-            <Label id="noticeText" text="" font="font:SmallBoldSystemFont" color="#38BDF8" horizAlign="center" width="1000" translation="[0, 640]" />
+            <!-- Status / Error Notice -->
+            <Label id="noticeText" text="" font="font:SmallBoldSystemFont" color="#38BDF8" horizAlign="center" width="1120" wrap="true" translation="[40, 710]" />
         </Group>
     </children>
 
+    <script type="text/brightscript" uri="pkg:/source/sha256.brs" />
+    <script type="text/brightscript" uri="pkg:/source/device-identity.brs" />
+    <script type="text/brightscript" uri="pkg:/source/qrcode.brs" />
     <script type="text/brightscript" uri="pkg:/components/ExpiryLockScreen.brs" />
 </component>

@@ -9,7 +9,7 @@
 
 <app-update-notification-panel />
 
-@defer (when isExpired()) {
+@defer (when isGateActive()) {
     <app-yestream-expiry-guard />
 }
 

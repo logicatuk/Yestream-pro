@@ -7,11 +7,22 @@ public struct ContentView: View {
 
     public var body: some View {
         Group {
-            if cloud.registration?.isExpired == true && !showingPlaylistsWhileExpired {
-                DeviceExpiredView(onOpenPlaylists: {
+            switch cloud.bootView {
+            case .loading:
+                DeviceVerifyingView()
+            case .recovery:
+                DeviceRecoveryView()
+            case .retry:
+                DeviceRetryView()
+            case .conflict:
+                DeviceConflictView(isDecommissioned: false)
+            case .decommissioned:
+                DeviceConflictView(isDecommissioned: true)
+            case .expired where !showingPlaylistsWhileExpired || cloud.playlistsLocked:
+                DeviceExpiredView(onOpenPlaylists: cloud.playlistsLocked ? nil : {
                     showingPlaylistsWhileExpired = true
                 })
-            } else if cloud.registration?.isExpired == true && showingPlaylistsWhileExpired {
+            case .expired:
                 VStack(spacing: 0) {
                     HStack {
                         Button(action: {
@@ -40,7 +51,7 @@ public struct ContentView: View {
                     PlaylistsView()
                 }
                 .background(Color(red: 0.04, green: 0.06, blue: 0.11).ignoresSafeArea())
-            } else {
+            case .home:
                 ZStack {
                     TabView(selection: $appState.selectedTab) {
                         HomeView()
@@ -130,8 +141,62 @@ public struct ContentView: View {
                         }
                         .transition(.opacity.animation(.easeInOut(duration: 0.25)))
                     }
+
+                    if let restoreMsg = cloud.autoRestoreNotice {
+                        VStack {
+                            Spacer()
+                            HStack(spacing: 14) {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .foregroundColor(.green)
+                                Text(restoreMsg)
+                                    .font(.system(size: 16, weight: .semibold))
+                                    .foregroundColor(.white)
+                                Button("Dismiss") {
+                                    cloud.autoRestoreNotice = nil
+                                }
+                                .buttonStyle(.bordered)
+                            }
+                            .padding(.horizontal, 24)
+                            .padding(.vertical, 12)
+                            .background(Color(red: 0.06, green: 0.12, blue: 0.18).opacity(0.96))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 12)
+                                    .stroke(Color.green.opacity(0.55), lineWidth: 1)
+                            )
+                            .cornerRadius(12)
+                            .padding(.bottom, 28)
+                        }
+                    }
+
+                    if let banner = cloud.conflictBanner {
+                        VStack {
+                            HStack(spacing: 16) {
+                                Text(banner)
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundColor(.white)
+                                Button("Dismiss") {
+                                    cloud.conflictBanner = nil
+                                }
+                                .buttonStyle(.bordered)
+                            }
+                            .padding(.horizontal, 24)
+                            .padding(.vertical, 12)
+                            .background(Color.red.opacity(0.92))
+                            .cornerRadius(12)
+                            .padding(.top, 20)
+                            Spacer()
+                        }
+                    }
                 }
             }
+        }
+        .fullScreenCover(isPresented: $cloud.isTransferModalOpen) {
+            DeviceRecoveryView(
+                isManualTransfer: true,
+                onCancel: {
+                    cloud.isTransferModalOpen = false
+                }
+            )
         }
         .onAppear {
             if appState.playlists.isEmpty {

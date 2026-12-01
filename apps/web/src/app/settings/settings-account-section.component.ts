@@ -9,6 +9,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 import { toDocumentLanguage } from '../services/document-language';
@@ -21,7 +22,7 @@ import { XtreamApiService, XtreamStore, XtreamAccountInfo } from '@iptvnator/por
 @Component({
     selector: 'app-settings-account-section',
     standalone: true,
-    imports: [CommonModule, MatButtonModule, MatIconModule, TranslateModule],
+    imports: [CommonModule, MatButtonModule, MatIconModule, MatSlideToggleModule, TranslateModule],
     template: `
         <section class="settings-group" id="account">
             <header class="settings-group__header">
@@ -92,6 +93,39 @@ import { XtreamApiService, XtreamStore, XtreamAccountInfo } from '@iptvnator/por
                         <div class="account-prop">
                             <span class="account-prop__label">{{ 'YESTREAM.EXPIRATION_DATE' | translate }}</span>
                             <span class="account-prop__val">{{ expiresFormatted() | translate }}</span>
+                        </div>
+                    </div>
+
+                    <div class="account-security-row">
+                        <div class="account-security-copy">
+                            <span class="account-security-title">Lock my device</span>
+                            <span class="account-security-desc">
+                                {{
+                                    ownerLock()
+                                        ? 'ON: Reinstalling requires your MAC address and 6-digit device key before playlists unlock.'
+                                        : 'OFF (Default): Reinstalling on this device restores your playlists and license automatically.'
+                                }}
+                            </span>
+                            @if (ownerLockError(); as lockErr) {
+                                <span class="account-security-error" role="alert">{{ lockErr }}</span>
+                            }
+                        </div>
+                        <div class="account-security-controls">
+                            <mat-slide-toggle
+                                [checked]="ownerLock()"
+                                [disabled]="ownerLockLoading()"
+                                (change)="onToggleOwnerLock($event.checked)"
+                                aria-label="Lock my device"
+                            />
+                            <button
+                                mat-stroked-button
+                                type="button"
+                                class="account-transfer-btn"
+                                (click)="openTransferRecovery()"
+                            >
+                                <mat-icon>swap_horiz</mat-icon>
+                                <span>Restore from another device</span>
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -317,6 +351,53 @@ import { XtreamApiService, XtreamStore, XtreamAccountInfo } from '@iptvnator/por
         .account-card,
         .provider-rich-card {
             padding: 14px 16px;
+        }
+
+        .account-security-row {
+            margin-top: 16px;
+            padding-top: 14px;
+            border-top: 1px solid var(--settings-item-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 14px;
+        }
+
+        .account-security-copy {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            flex: 1 1 280px;
+        }
+
+        .account-security-title {
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: var(--app-heading-color);
+        }
+
+        .account-security-desc {
+            font-size: 0.8rem;
+            color: var(--settings-muted);
+            line-height: 1.4;
+        }
+
+        .account-security-error {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #ef4444;
+        }
+
+        .account-security-controls {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+        }
+
+        .account-transfer-btn {
+            font-size: 0.82rem;
         }
 
         .provider-hero {
@@ -786,11 +867,25 @@ export class SettingsAccountSectionComponent {
         return info?.os || this.osName;
     });
 
-    readonly macAddress = computed(() => this.cloud?.macAddress ? this.cloud.macAddress() : '…');
-    readonly deviceKey = computed(() => this.cloud?.deviceKey ? this.cloud.deviceKey() : '...');
+    readonly macAddress = computed(() => (this.cloud?.macAddress && this.cloud.macAddress()) || '…');
+    readonly deviceKey = computed(() => (this.cloud?.deviceKey && this.cloud.deviceKey()) || '…');
+    readonly ownerLock = computed(() => Boolean(this.cloud?.ownerLock && this.cloud.ownerLock()));
+    readonly ownerLockLoading = computed(() =>
+        Boolean(this.cloud?.ownerLockLoading && this.cloud.ownerLockLoading())
+    );
+    readonly ownerLockError = computed(() =>
+        this.cloud?.ownerLockError ? this.cloud.ownerLockError() : null
+    );
     readonly planName = computed(() => {
+        const verifying = this.cloud?.verifying ? this.cloud.verifying() : false;
         const plan = this.cloud?.plan ? this.cloud.plan() : '';
-        return plan === 'FOREVER' || plan === 'LIFETIME' ? 'YESTREAM.LIFETIME' : (!plan || plan === 'TRIAL' ? 'YESTREAM.TRIAL' : plan);
+        if (!plan && verifying) return '…';
+        if (!plan) return '—';
+        return plan === 'FOREVER' || plan === 'LIFETIME'
+            ? 'YESTREAM.LIFETIME'
+            : plan === 'TRIAL'
+            ? 'YESTREAM.TRIAL'
+            : plan;
     });
 
     readonly isActive = computed(() => {
@@ -971,6 +1066,17 @@ export class SettingsAccountSectionComponent {
     checkStatus(): void {
         if (this.cloud && typeof this.cloud.syncFromCloud === 'function') {
             void this.cloud.syncFromCloud();
+        }
+    }
+
+    async onToggleOwnerLock(checked: boolean): Promise<void> {
+        if (!this.cloud || typeof this.cloud.setOwnerLock !== 'function') return;
+        await this.cloud.setOwnerLock(checked);
+    }
+
+    openTransferRecovery(): void {
+        if (this.cloud && typeof this.cloud.openTransferRecovery === 'function') {
+            this.cloud.openTransferRecovery();
         }
     }
 }

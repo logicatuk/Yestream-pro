@@ -1258,6 +1258,16 @@ const electronApi: ElectronBridgeApi = {
             items
         ),
     getLocalIpAddresses: () => ipcRenderer.invoke('get-local-ip-addresses'),
+    // Yestream persistent device identity & credential store
+    yestreamGetHardwareIdentity: () =>
+        ipcRenderer.invoke('YESTREAM_DEVICE_GET_IDENTITY'),
+    yestreamLoadDeviceCredential: () =>
+        ipcRenderer.invoke('YESTREAM_DEVICE_LOAD_CREDENTIAL'),
+    yestreamSaveDeviceCredential: (payload: {
+        credential?: string | null;
+        mac?: string | null;
+        key6?: string | null;
+    }) => ipcRenderer.invoke('YESTREAM_DEVICE_SAVE_CREDENTIAL', payload),
     // Downloads
     downloadsStart: (data: ElectronBridgeDownloadStartPayload) =>
         ipcRenderer.invoke('DOWNLOADS_START', data),

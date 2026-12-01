@@ -88,6 +88,23 @@ export class AppComponent implements OnInit {
     readonly routeReady = signal(false);
     private readonly cloud = inject(YESTREAM_CLOUD_BRIDGE, { optional: true });
     readonly isExpired = computed(() => (this.cloud?.isExpired ? this.cloud.isExpired() : false));
+    readonly isGateActive = computed(() => {
+        if (!this.cloud) return false;
+        const view = this.cloud.bootView ? this.cloud.bootView() : 'home';
+        const banner = this.cloud.conflictBanner ? this.cloud.conflictBanner() : null;
+        const transferOpen = Boolean(this.cloud.transferModalOpen?.());
+        const restoreNotice = Boolean(this.cloud.autoRestoreNotice?.());
+        return (
+            this.isExpired() ||
+            view === 'recovery' ||
+            view === 'retry' ||
+            view === 'conflict' ||
+            view === 'decommissioned' ||
+            Boolean(banner) ||
+            transferOpen ||
+            restoreNotice
+        );
+    });
     get isElectron() {
         return this.runtime.isElectron;
     }

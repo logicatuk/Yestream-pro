@@ -15,12 +15,11 @@ import { useTv } from './use-tv';
 import { mainNavigation } from './navigation';
 import { Sources } from './forms';
 import { Settings } from './settings';
-import { TvExpiryGuard } from './expiry-guard';
+import { TvDeviceGate } from './expiry-guard';
 import {
     loadStoredTvRegistration,
-    registerTvDevice,
-    isTvExpired,
-    TvDeviceRegistration,
+    registerTvSession,
+    TvBootState,
 } from '@iptvnator/tv/data-access';
 import type { TvBuildInfo } from './about';
 import { Home, CatalogScreen } from './screens';
@@ -36,26 +35,96 @@ import { useTvRemote } from './use-tv-remote';
 import { PersonPage } from './person-page';
 import type { FilmographyMemory } from './use-filmography-search';
 export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
-    const [registration, setRegistration] = useState<TvDeviceRegistration | null>(
-        loadStoredTvRegistration()
-    );
+    const [bootState, setBootState] = useState<TvBootState>(() => ({
+        bootView: 'loading',
+        registration: loadStoredTvRegistration(),
+        playlistsLocked: true,
+    }));
+    const [dismissedBanner, setDismissedBanner] = useState(false);
+    const [dismissedRestoreToast, setDismissedRestoreToast] = useState(false);
+    const [transferOpen, setTransferOpen] = useState(false);
+
     useEffect(() => {
         let mounted = true;
-        void registerTvDevice().then((reg) => {
-            if (mounted) setRegistration(reg);
+        void registerTvSession().then((next) => {
+            if (mounted) {
+                setBootState(next);
+            }
         });
         return () => {
             mounted = false;
         };
     }, []);
-    const expired = isTvExpired(registration);
-    if (expired && registration) {
-        return <TvExpiryGuard registration={registration} onStatusRefreshed={setRegistration} />;
+
+    useEffect(() => {
+        if (!bootState.autoRestoreNotice || dismissedRestoreToast) return;
+        const timer = setTimeout(() => setDismissedRestoreToast(true), 8000);
+        return () => clearTimeout(timer);
+    }, [bootState.autoRestoreNotice, dismissedRestoreToast]);
+
+    if (bootState.bootView !== 'home') {
+        return <TvDeviceGate bootState={bootState} onStateChange={setBootState} />;
     }
-    return <TvWorkspace buildInfo={buildInfo} />;
+
+    if (transferOpen) {
+        return (
+            <TvDeviceGate
+                bootState={{
+                    bootView: 'recovery',
+                    registration: bootState.registration,
+                    playlistsLocked: false,
+                }}
+                manualTransfer
+                onCancel={() => setTransferOpen(false)}
+                onStateChange={(next) => {
+                    setTransferOpen(false);
+                    setBootState(next);
+                }}
+            />
+        );
+    }
+
+    return (
+        <>
+            {!dismissedRestoreToast && bootState.autoRestoreNotice ? (
+                <div class="tv-restore-toast" role="status">
+                    <span>{bootState.autoRestoreNotice}</span>
+                    <button
+                        type="button"
+                        class="tv-conflict-dismiss"
+                        onClick={() => setDismissedRestoreToast(true)}
+                    >
+                        Dismiss
+                    </button>
+                </div>
+            ) : null}
+            {!dismissedBanner && bootState.conflictBanner ? (
+                <div class="tv-conflict-banner" role="status">
+                    <span>{bootState.conflictBanner.message}</span>
+                    <button
+                        type="button"
+                        class="tv-conflict-dismiss"
+                        onClick={() => setDismissedBanner(true)}
+                    >
+                        Dismiss
+                    </button>
+                </div>
+            ) : null}
+            <TvWorkspace
+                buildInfo={buildInfo}
+                onOpenTransfer={() => setTransferOpen(true)}
+            />
+        </>
+    );
 }
 
-function TvWorkspace({ buildInfo }: { buildInfo: TvBuildInfo }) {
+function TvWorkspace({
+    buildInfo,
+    onOpenTransfer,
+}: {
+    buildInfo: TvBuildInfo;
+    onOpenTransfer: () => void;
+}) {
     const personMemory = useRef<FilmographyMemory>(new WeakMap());
     const video = useRef<HTMLVideoElement>(null);
     const tv = useTv(video);
@@ -259,6 +328,7 @@ function TvWorkspace({ buildInfo }: { buildInfo: TvBuildInfo }) {
                     <Settings
                         tv={tv}
                         buildInfo={buildInfo}
+                        onOpenTransfer={onOpenTransfer}
                     />
                 ) : r.view === 'live' ? (
                     <Live

@@ -1,18 +1,336 @@
-import { Component, inject, computed, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, computed, signal, effect, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { QRCodeComponent } from 'angularx-qrcode';
 import { TranslateModule } from '@ngx-translate/core';
 import { YESTREAM_CLOUD_BRIDGE } from '@iptvnator/services';
+import {
+    formatMacAddressInput,
+    isValidKey6,
+    isValidMacAddress,
+    sanitizeKey6Input,
+} from '@iptvnator/shared/interfaces';
 
 @Component({
     selector: 'app-yestream-expiry-guard',
     standalone: true,
-    imports: [CommonModule, MatButtonModule, MatIconModule, QRCodeComponent, TranslateModule],
+    imports: [CommonModule, FormsModule, MatButtonModule, MatIconModule, QRCodeComponent, TranslateModule],
     template: `
-        @if (isExpired()) {
+        @if (autoRestoreNotice(); as restoreMsg) {
+            <div class="restore-toast" role="status" aria-live="polite">
+                <div class="restore-toast__left">
+                    <mat-icon class="restore-toast__icon">check_circle</mat-icon>
+                    <span>{{ restoreMsg }}</span>
+                </div>
+                <button
+                    type="button"
+                    class="restore-toast__dismiss"
+                    (click)="dismissAutoRestoreNotice()"
+                    aria-label="Dismiss"
+                >
+                    <mat-icon>close</mat-icon>
+                </button>
+            </div>
+        }
+
+        @if (conflictBanner(); as banner) {
+            <div class="expiry-mini-banner" role="status">
+                <div class="banner-left">
+                    <span class="banner-warn">Device Notice:</span>
+                    <span class="banner-hint">{{ banner.message }}</span>
+                </div>
+                <div class="banner-actions">
+                    @if (banner.recoveryPortalUrl || banner.activateUrl) {
+                        <a
+                            class="banner-reopen-btn"
+                            [href]="banner.recoveryPortalUrl || banner.activateUrl"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            Transfer License
+                        </a>
+                    }
+                    <button type="button" class="banner-dismiss-btn" (click)="dismissConflictBanner()">
+                        Dismiss
+                    </button>
+                </div>
+            </div>
+        }
+
+        @if (showRecoveryDialog()) {
+            <div class="tv-expiry-lockscreen" role="dialog" aria-modal="true" aria-label="Device Recovery Required">
+                <div class="expiry-luxury-container">
+                    <div class="expiry-brand-header">
+                        <img [src]="logoSrc()" (error)="onLogoError()" alt="Yestream" class="expiry-brand-logo" width="52" height="52" />
+                        <div class="expiry-brand-text">
+                            <span class="brand-title">YESTREAM</span>
+                            <span class="brand-subtitle">{{ 'YESTREAM.PRO_PLAYER' | translate }}</span>
+                        </div>
+                    </div>
+
+                    <div class="expiry-alert-header">
+                        <div class="expiry-alert-title">
+                            <mat-icon class="gate-icon">{{ isManualTransferActive() ? 'swap_horiz' : 'lock_open' }}</mat-icon>
+                            <h2>
+                                {{ isManualTransferActive() ? 'Restore from Another Device' : 'Device Recognized — Unlock Required' }}
+                            </h2>
+                        </div>
+                        <p class="expiry-alert-subtitle">
+                            {{
+                                isManualTransferActive()
+                                    ? 'Enter the original MAC address and 6-digit device key to transfer playlists and subscription onto this device.'
+                                    : (recoveryMessage() || 'This device is owner-locked. Enter your 6-digit device key or use the web portal to unlock private playlists.')
+                            }}
+                        </p>
+                    </div>
+
+                    <div class="expiry-card-split">
+                        <div class="expiry-qr-col">
+                            <div class="qr-white-card">
+                                <qrcode
+                                    [qrdata]="recoveryQrUrl()"
+                                    [width]="176"
+                                    [errorCorrectionLevel]="'M'"
+                                    [margin]="1"
+                                    [colorLight]="'#ffffff'"
+                                    [colorDark]="'#04060b'"
+                                ></qrcode>
+                            </div>
+                            <span class="qr-scan-hint">Scan to open Web Migrate / Portal</span>
+                        </div>
+
+                        <div class="expiry-divider"></div>
+
+                        <div class="expiry-details-col">
+                            @if (!isManualTransferActive()) {
+                                <div class="cred-field-group">
+                                    <span class="field-label">ORIGINAL DEVICE STATUS</span>
+                                    <div class="status-summary-row">
+                                        <span class="status-badge" [class.status-expired]="status() === 'expired'">
+                                            {{ (status() || 'recognized') | uppercase }}
+                                        </span>
+                                        @if (plan()) {
+                                            <span class="plan-chip">{{ plan() }}</span>
+                                        }
+                                        @if (remainingDays() !== null && plan() !== 'FOREVER' && plan() !== 'LIFETIME') {
+                                            <span class="days-chip">{{ remainingDays() }} days left</span>
+                                        } @else if (expiresAt()) {
+                                            <span class="days-chip">Expires {{ expiresAt() | date:'mediumDate' }}</span>
+                                        }
+                                    </div>
+                                </div>
+                            }
+
+                            <div class="cred-field-group">
+                                <div class="field-label-row">
+                                    <label class="field-label" for="recovery-mac-input">MAC ADDRESS</label>
+                                    @if (isMacReadOnly()) {
+                                        <button
+                                            type="button"
+                                            class="inline-link-btn"
+                                            (click)="switchToManualTransfer()"
+                                        >
+                                            Restore from another device
+                                        </button>
+                                    } @else if (bootView() === 'recovery') {
+                                        <button
+                                            type="button"
+                                            class="inline-link-btn"
+                                            (click)="resetToRecognizedMac()"
+                                        >
+                                            Use recognized MAC
+                                        </button>
+                                    }
+                                </div>
+                                <input
+                                    id="recovery-mac-input"
+                                    type="text"
+                                    class="recovery-input"
+                                    [class.is-readonly]="isMacReadOnly()"
+                                    [readonly]="isMacReadOnly()"
+                                    [attr.aria-readonly]="isMacReadOnly()"
+                                    [value]="recoveryMacInput"
+                                    (input)="onMacInput($event)"
+                                    maxlength="17"
+                                    placeholder="AA:BB:CC:DD:EE:FF"
+                                    autocomplete="off"
+                                    spellcheck="false"
+                                />
+                            </div>
+
+                            <div class="cred-field-group">
+                                <label class="field-label" for="recovery-key-input">6-DIGIT DEVICE KEY</label>
+                                <input
+                                    id="recovery-key-input"
+                                    type="text"
+                                    inputmode="numeric"
+                                    pattern="[0-9]*"
+                                    maxlength="6"
+                                    class="recovery-input key-input"
+                                    [value]="recoveryKeyInput"
+                                    (input)="onKeyInput($event)"
+                                    placeholder="123456"
+                                    autocomplete="off"
+                                    (keyup.enter)="submitRecovery()"
+                                />
+                            </div>
+
+                            <div class="recovery-links-row">
+                                @if (recoveryPortalUrl()) {
+                                    <a [href]="recoveryPortalUrl()" target="_blank" rel="noopener noreferrer" class="portal-url-text">
+                                        <span>Manage / Migrate on Web</span>
+                                        <mat-icon class="external-icon">open_in_new</mat-icon>
+                                    </a>
+                                }
+                                @if (activateUrl() && (status() === 'expired' || isExpired())) {
+                                    <a [href]="activateUrl()" target="_blank" rel="noopener noreferrer" class="portal-url-text">
+                                        <span>Activate / Renew Plan</span>
+                                        <mat-icon class="external-icon">open_in_new</mat-icon>
+                                    </a>
+                                }
+                            </div>
+                        </div>
+                    </div>
+
+                    @if (displayedRecoveryError(); as recErr) {
+                        <p class="expiry-error-msg" role="alert">{{ recErr }}</p>
+                    }
+
+                    <div class="expiry-action-row">
+                        <button
+                            mat-flat-button
+                            type="button"
+                            class="expiry-btn primary-refresh"
+                            [disabled]="recoveryLoading() || recoveryCooldown()"
+                            (click)="submitRecovery()"
+                        >
+                            <mat-icon [class.spinning]="recoveryLoading()">{{ recoveryLoading() ? 'sync' : 'verified_user' }}</mat-icon>
+                            <span>{{ recoveryLoading() ? 'Unlocking Device…' : 'Unlock & Restore Playlists' }}</span>
+                        </button>
+                        @if (canCancelTransfer()) {
+                            <button
+                                mat-stroked-button
+                                type="button"
+                                class="expiry-btn secondary-cancel"
+                                [disabled]="recoveryLoading()"
+                                (click)="cancelTransfer()"
+                            >
+                                <span>Cancel</span>
+                            </button>
+                        }
+                    </div>
+                </div>
+            </div>
+        } @else if (bootView() === 'retry') {
+            <div class="tv-expiry-lockscreen" role="alertdialog" aria-modal="true" aria-label="Device Verification Interrupted">
+                <div class="expiry-luxury-container">
+                    <div class="expiry-brand-header">
+                        <img [src]="logoSrc()" (error)="onLogoError()" alt="Yestream" class="expiry-brand-logo" width="52" height="52" />
+                        <div class="expiry-brand-text">
+                            <span class="brand-title">YESTREAM</span>
+                            <span class="brand-subtitle">{{ 'YESTREAM.PRO_PLAYER' | translate }}</span>
+                        </div>
+                    </div>
+                    <div class="expiry-alert-header">
+                        <div class="expiry-alert-title">
+                            <mat-icon class="gate-icon warn">warning_amber</mat-icon>
+                            <h2>Device Verification Interrupted</h2>
+                        </div>
+                        <p class="expiry-alert-subtitle">
+                            Could not read your device hardware identifier safely. To protect your existing license and playlists, startup paused before contacting the server.
+                        </p>
+                    </div>
+                    <div class="expiry-action-row">
+                        <button
+                            mat-flat-button
+                            type="button"
+                            class="expiry-btn primary-refresh"
+                            [disabled]="verifying()"
+                            (click)="retryVerification()"
+                        >
+                            <mat-icon [class.spinning]="verifying()">refresh</mat-icon>
+                            <span>{{ verifying() ? 'Verifying…' : 'Retry Device Verification' }}</span>
+                        </button>
+                        <button
+                            mat-stroked-button
+                            type="button"
+                            class="expiry-btn secondary-playlists"
+                            (click)="showDiagnostics.set(!showDiagnostics())"
+                        >
+                            <span>Support Info</span>
+                        </button>
+                    </div>
+                    @if (showDiagnostics()) {
+                        <p class="expiry-result-msg">
+                            Diagnostic: {{ identityReadError() || 'Hardware ID read timeout/unavailable' }}
+                        </p>
+                    }
+                </div>
+            </div>
+        } @else if (bootView() === 'conflict' || bootView() === 'decommissioned') {
+            <div class="tv-expiry-lockscreen" role="alertdialog" aria-modal="true" aria-label="Device Access Restricted">
+                <div class="expiry-luxury-container">
+                    <div class="expiry-brand-header">
+                        <img [src]="logoSrc()" (error)="onLogoError()" alt="Yestream" class="expiry-brand-logo" width="52" height="52" />
+                        <div class="expiry-brand-text">
+                            <span class="brand-title">YESTREAM</span>
+                            <span class="brand-subtitle">{{ 'YESTREAM.PRO_PLAYER' | translate }}</span>
+                        </div>
+                    </div>
+                    <div class="expiry-alert-header">
+                        <div class="expiry-alert-title">
+                            <mat-icon class="gate-icon warn">gpp_maybe</mat-icon>
+                            <h2>
+                                {{ bootView() === 'decommissioned' ? 'Device Decommissioned' : 'This Device Is Linked to Another Account' }}
+                            </h2>
+                        </div>
+                        <p class="expiry-alert-subtitle">
+                            {{
+                                bootView() === 'decommissioned'
+                                    ? 'This device has been decommissioned. Please contact support for assistance.'
+                                    : 'This hardware identifier is already bound to another MAC address. Use Transfer License on the web portal or contact support.'
+                            }}
+                        </p>
+                    </div>
+                    @if (bootView() === 'conflict' && (recoveryPortalUrl() || activateUrl())) {
+                        <div class="expiry-card-split">
+                            <div class="expiry-qr-col">
+                                <div class="qr-white-card">
+                                    <qrcode
+                                        [qrdata]="recoveryQrUrl()"
+                                        [width]="176"
+                                        [errorCorrectionLevel]="'M'"
+                                        [margin]="1"
+                                        [colorLight]="'#ffffff'"
+                                        [colorDark]="'#04060b'"
+                                    ></qrcode>
+                                </div>
+                                <span class="qr-scan-hint">Scan to Transfer License</span>
+                            </div>
+                            <div class="expiry-divider"></div>
+                            <div class="expiry-details-col">
+                                <div class="cred-field-group">
+                                    <span class="field-label">TRANSFER / SUPPORT PORTAL</span>
+                                    <a [href]="recoveryPortalUrl() || activateUrl()" target="_blank" rel="noopener noreferrer" class="portal-url-text">
+                                        <span>Open Transfer License Portal</span>
+                                        <mat-icon class="external-icon">open_in_new</mat-icon>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                    <div class="expiry-action-row">
+                        <button mat-flat-button type="button" class="expiry-btn primary-refresh" (click)="retryVerification()">
+                            <mat-icon>sync</mat-icon>
+                            <span>Re-check Device</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        } @else if (isExpired()) {
             <div class="tv-expiry-lockscreen" role="alertdialog" aria-modal="true" [attr.aria-label]="'YESTREAM.SUBSCRIPTION_EXPIRED' | translate">
                 <div class="expiry-luxury-container">
                     <!-- 1. BRAND HEADER (Authentic origami bird logo + Yestream) -->
@@ -66,42 +384,46 @@ import { YESTREAM_CLOUD_BRIDGE } from '@iptvnator/services';
                             <div class="cred-field-group">
                                 <span class="field-label">{{ 'YESTREAM.MAC_ADDRESS' | translate }}</span>
                                 <div class="field-value-pill mac-pill">
-                                    <code>{{ mac() || 'DA:E5:4A:7C:18:3F' }}</code>
-                                    <button
-                                        type="button"
-                                        class="copy-btn"
-                                        (click)="copyText(mac() || 'DA:E5:4A:7C:18:3F', 'mac')"
-                                        [title]="'YESTREAM.COPY_MAC' | translate"
-                                    >
-                                        <mat-icon>{{ copiedField === 'mac' ? 'check' : 'content_copy' }}</mat-icon>
-                                    </button>
+                                    <code>{{ mac() || '—' }}</code>
+                                    @if (mac()) {
+                                        <button
+                                            type="button"
+                                            class="copy-btn"
+                                            (click)="copyText(mac(), 'mac')"
+                                            [title]="'YESTREAM.COPY_MAC' | translate"
+                                        >
+                                            <mat-icon>{{ copiedField === 'mac' ? 'check' : 'content_copy' }}</mat-icon>
+                                        </button>
+                                    }
                                 </div>
                             </div>
 
                             <div class="cred-field-group">
                                 <span class="field-label">{{ 'YESTREAM.DEVICE_KEY' | translate }}</span>
                                 <div class="field-value-pill key-pill">
-                                    <code class="key-value">{{ key() || '187828' }}</code>
-                                    <button
-                                        type="button"
-                                        class="copy-btn"
-                                        (click)="copyText(key() || '187828', 'key')"
-                                        [title]="'YESTREAM.COPY_KEY' | translate"
-                                    >
-                                        <mat-icon>{{ copiedField === 'key' ? 'check' : 'content_copy' }}</mat-icon>
-                                    </button>
+                                    <code class="key-value">{{ key() || '—' }}</code>
+                                    @if (key()) {
+                                        <button
+                                            type="button"
+                                            class="copy-btn"
+                                            (click)="copyText(key(), 'key')"
+                                            [title]="'YESTREAM.COPY_KEY' | translate"
+                                        >
+                                            <mat-icon>{{ copiedField === 'key' ? 'check' : 'content_copy' }}</mat-icon>
+                                        </button>
+                                    }
                                 </div>
                             </div>
 
                             <div class="cred-field-group">
                                 <span class="field-label">{{ 'YESTREAM.WEB_PORTAL' | translate }}</span>
                                 <a
-                                    href="https://yestream.ai.studio/"
+                                    [href]="qrCodeData()"
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     class="portal-url-text"
                                 >
-                                    <span>https://yestream.ai.studio/</span>
+                                    <span>{{ activateUrl() || portalUrl }}</span>
                                     <mat-icon class="external-icon">open_in_new</mat-icon>
                                 </a>
                             </div>
@@ -491,6 +813,12 @@ import { YESTREAM_CLOUD_BRIDGE } from '@iptvnator/services';
             color: rgba(255, 255, 255, 0.85);
         }
 
+        .banner-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
         .banner-reopen-btn {
             background: #ffffff;
             color: #0f172a;
@@ -499,12 +827,183 @@ import { YESTREAM_CLOUD_BRIDGE } from '@iptvnator/services';
             border-radius: 6px;
             font-weight: 700;
             font-size: 12px;
+            text-decoration: none;
             cursor: pointer;
             transition: background-color 0.15s;
 
             &:hover {
                 background: #e2e8f0;
             }
+        }
+
+        .banner-dismiss-btn {
+            background: transparent;
+            color: rgba(255, 255, 255, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            padding: 5px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .gate-icon {
+            font-size: 28px;
+            width: 28px;
+            height: 28px;
+            color: #38bdf8;
+        }
+
+        .gate-icon.warn {
+            color: #fbbf24;
+        }
+
+        .status-summary-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-badge {
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 0.6px;
+            background: rgba(56, 189, 248, 0.18);
+            color: #38bdf8;
+        }
+
+        .status-badge.status-expired {
+            background: rgba(239, 68, 68, 0.22);
+            color: #fca5a5;
+        }
+
+        .plan-chip,
+        .days-chip {
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            background: rgba(255, 255, 255, 0.08);
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .recovery-input {
+            width: 100%;
+            box-sizing: border-box;
+            background: rgba(0, 0, 0, 0.45);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 8px;
+            padding: 10px 14px;
+            color: #ffffff;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            outline: none;
+        }
+
+        .recovery-input:focus {
+            border-color: #38bdf8;
+            box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);
+        }
+
+        .recovery-input.key-input {
+            letter-spacing: 4px;
+        }
+
+        .recovery-input.is-readonly {
+            opacity: 0.78;
+            background: rgba(15, 23, 42, 0.72);
+            cursor: default;
+        }
+
+        .field-label-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .inline-link-btn {
+            background: transparent;
+            border: none;
+            padding: 0;
+            color: #38bdf8;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        .expiry-btn.secondary-cancel {
+            color: rgba(255, 255, 255, 0.85);
+            border-color: rgba(255, 255, 255, 0.28);
+            min-width: 120px;
+        }
+
+        .restore-toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 9998;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            border-radius: 10px;
+            background: rgba(15, 23, 42, 0.94);
+            border: 1px solid rgba(52, 211, 153, 0.45);
+            color: #ecfdf5;
+            font-size: 13px;
+            font-weight: 600;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+            animation: fadeIn 0.2s ease;
+        }
+
+        .restore-toast__left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .restore-toast__icon {
+            color: #34d399;
+            font-size: 20px;
+            width: 20px;
+            height: 20px;
+        }
+
+        .restore-toast__dismiss {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: transparent;
+            border: none;
+            color: rgba(255, 255, 255, 0.65);
+            cursor: pointer;
+            padding: 2px;
+
+            mat-icon {
+                font-size: 18px;
+                width: 18px;
+                height: 18px;
+            }
+        }
+
+        .recovery-links-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+        }
+
+        .expiry-error-msg {
+            margin: 0 0 14px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #f87171;
         }
 
         @keyframes spin {
@@ -574,25 +1073,116 @@ export class YestreamExpiryGuardComponent {
     private readonly router = inject(Router);
     readonly cloud = inject(YESTREAM_CLOUD_BRIDGE, { optional: true }) as any;
 
-    readonly isExpired = computed(() => {
-        return this.cloud?.isExpired ? this.cloud.isExpired() : false;
-    });
+    readonly bootView = computed(() => (this.cloud?.bootView ? this.cloud.bootView() : 'home'));
+    readonly isExpired = computed(() => (this.cloud?.isExpired ? this.cloud.isExpired() : false));
+    readonly verifying = computed(() => (this.cloud?.verifying ? this.cloud.verifying() : false));
 
     readonly mac = computed(() => (this.cloud?.macAddress ? this.cloud.macAddress() : ''));
     readonly key = computed(() => (this.cloud?.deviceKey ? this.cloud.deviceKey() : ''));
+    readonly status = computed(() => (this.cloud?.status ? this.cloud.status() : ''));
+    readonly plan = computed(() => (this.cloud?.plan ? this.cloud.plan() : ''));
+    readonly expiresAt = computed(() => (this.cloud?.expiresAt ? this.cloud.expiresAt() : ''));
+    readonly remainingDays = computed(() => (this.cloud?.remainingDays ? this.cloud.remainingDays() : null));
+
+    readonly recoveryMessage = computed(() => (this.cloud?.recoveryMessage ? this.cloud.recoveryMessage() : null));
+    readonly recoveryError = computed(() => (this.cloud?.recoveryError ? this.cloud.recoveryError() : null));
+    readonly recoveryCooldown = computed(() => (this.cloud?.recoveryCooldown ? this.cloud.recoveryCooldown() : false));
+    readonly recoveryLoading = computed(() => (this.cloud?.recoveryLoading ? this.cloud.recoveryLoading() : false));
+    readonly recoveryPortalUrl = computed(() => (this.cloud?.recoveryPortalUrl ? this.cloud.recoveryPortalUrl() : ''));
+    readonly activateUrl = computed(() => (this.cloud?.activateUrl ? this.cloud.activateUrl() : ''));
+    readonly identityReadError = computed(() => (this.cloud?.identityReadError ? this.cloud.identityReadError() : null));
+    readonly conflictBanner = computed(() => (this.cloud?.conflictBanner ? this.cloud.conflictBanner() : null));
+    readonly autoRestoreNotice = computed(() =>
+        this.cloud?.autoRestoreNotice ? this.cloud.autoRestoreNotice() : null
+    );
+    readonly transferModalOpen = computed(() =>
+        Boolean(this.cloud?.transferModalOpen && this.cloud.transferModalOpen())
+    );
+    readonly showRecoveryDialog = computed(
+        () => this.bootView() === 'recovery' || this.transferModalOpen()
+    );
+    readonly manualTransferOverride = signal(false);
+    readonly isManualTransferActive = computed(
+        () => this.transferModalOpen() || this.manualTransferOverride()
+    );
+    readonly isMacReadOnly = computed(
+        () => this.bootView() === 'recovery' && !this.isManualTransferActive() && Boolean(this.mac())
+    );
+    readonly canCancelTransfer = computed(
+        () => this.transferModalOpen() && this.bootView() !== 'recovery'
+    );
+    readonly validationError = signal<string | null>(null);
+    readonly displayedRecoveryError = computed(() => this.validationError() || this.recoveryError());
+
     readonly portalUrl = 'https://yestream.ai.studio/';
     readonly qrCodeData = computed(() =>
-        this.cloud?.portalLoginUrl && this.cloud.portalLoginUrl()
+        this.activateUrl() ||
+        (this.cloud?.portalLoginUrl && this.cloud.portalLoginUrl()
             ? this.cloud.portalLoginUrl()
-            : 'https://yestream.ai.studio/'
+            : this.portalUrl)
+    );
+    readonly recoveryQrUrl = computed(() =>
+        this.recoveryPortalUrl() || this.activateUrl() || this.portalUrl
     );
     readonly isLoading = computed(() => {
         return this.cloud?.syncLoading ? this.cloud.syncLoading() : false;
     });
 
     readonly checkNotice = signal<string | null>(null);
+    readonly showDiagnostics = signal(false);
     readonly logoSrc = signal('assets/logo.png');
     copiedField: string | null = null;
+    recoveryMacInput = '';
+    recoveryKeyInput = '';
+
+    constructor() {
+        effect(() => {
+            const currentMac = this.mac();
+            if (currentMac && !this.isManualTransferActive()) {
+                this.recoveryMacInput = formatMacAddressInput(currentMac);
+            }
+        });
+    }
+
+    onMacInput(event: Event): void {
+        if (this.isMacReadOnly()) return;
+        const input = event.target as HTMLInputElement;
+        const formatted = formatMacAddressInput(input.value);
+        this.recoveryMacInput = formatted;
+        input.value = formatted;
+        this.validationError.set(null);
+    }
+
+    onKeyInput(event: Event): void {
+        const input = event.target as HTMLInputElement;
+        const cleaned = sanitizeKey6Input(input.value);
+        this.recoveryKeyInput = cleaned;
+        input.value = cleaned;
+        this.validationError.set(null);
+    }
+
+    switchToManualTransfer(): void {
+        this.manualTransferOverride.set(true);
+        this.recoveryMacInput = '';
+        this.recoveryKeyInput = '';
+        this.validationError.set(null);
+    }
+
+    resetToRecognizedMac(): void {
+        this.manualTransferOverride.set(false);
+        this.recoveryMacInput = formatMacAddressInput(this.mac());
+        this.validationError.set(null);
+    }
+
+    cancelTransfer(): void {
+        this.manualTransferOverride.set(false);
+        this.validationError.set(null);
+        this.cloud?.closeTransferRecovery?.();
+    }
+
+    dismissAutoRestoreNotice(): void {
+        this.cloud?.dismissAutoRestoreNotice?.();
+    }
 
     onLogoError(): void {
         if (this.logoSrc() === 'assets/logo.png') {
@@ -611,6 +1201,41 @@ export class YestreamExpiryGuardComponent {
         } catch {
             // ignore
         }
+    }
+
+    async submitRecovery(): Promise<void> {
+        if (!this.cloud || typeof this.cloud.recoverDevice !== 'function') return;
+        this.validationError.set(null);
+        const macToUse = this.isMacReadOnly()
+            ? this.mac()
+            : formatMacAddressInput(this.recoveryMacInput);
+        this.recoveryMacInput = macToUse;
+        const keyToUse = sanitizeKey6Input(this.recoveryKeyInput);
+        this.recoveryKeyInput = keyToUse;
+
+        if (!isValidMacAddress(macToUse)) {
+            this.validationError.set('Enter a valid MAC address (AA:BB:CC:DD:EE:FF).');
+            return;
+        }
+        if (!isValidKey6(keyToUse)) {
+            this.validationError.set('Enter the exact 6-digit numeric device key.');
+            return;
+        }
+
+        const ok = await this.cloud.recoverDevice(macToUse, keyToUse);
+        if (ok) {
+            this.manualTransferOverride.set(false);
+            this.recoveryKeyInput = '';
+        }
+    }
+
+    async retryVerification(): Promise<void> {
+        if (!this.cloud || typeof this.cloud.retryHardwareIdentity !== 'function') return;
+        await this.cloud.retryHardwareIdentity();
+    }
+
+    dismissConflictBanner(): void {
+        this.cloud?.dismissConflictBanner?.();
     }
 
     async checkAndUnlock(): Promise<void> {

@@ -27,6 +27,9 @@ public struct DeviceExpiredView: View {
     }
 
     private var activationUrl: String {
+        if let custom = registration?.activateUrl, !custom.isEmpty {
+            return custom
+        }
         if let custom = registration?.portalLoginUrl, !custom.isEmpty {
             return custom
         }
@@ -133,7 +136,7 @@ public struct DeviceExpiredView: View {
                                 .font(.system(size: 11, weight: .bold, design: .monospaced))
                                 .foregroundColor(.white.opacity(0.5))
 
-                            Text(registration?.mac ?? "DA:E5:4A:7C:18:3F")
+                            Text(registration?.mac ?? "—")
                                 .font(.system(size: 22, weight: .bold, design: .monospaced))
                                 .foregroundColor(.white)
                                 .padding(.horizontal, 14)

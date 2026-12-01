@@ -9,12 +9,12 @@ public struct HomeView: View {
     }
 
     private var macAddress: String {
-        cloud.registration?.mac ?? "DA:E5:4A:7C:18:3F"
+        cloud.registration?.mac ?? "—"
     }
 
     private var planStatusText: String {
-        let plan = cloud.registration?.plan ?? "PRO"
-        let status = (cloud.registration?.status ?? "active").uppercased()
+        let plan = cloud.registration?.plan ?? "—"
+        let status = (cloud.registration?.status ?? "VERIFYING").uppercased()
         return "\(status) • \(plan)"
     }
 

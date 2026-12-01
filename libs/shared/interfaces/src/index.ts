@@ -132,6 +132,7 @@ export * from './lib/source-sync.interface';
 export * from './lib/hosted-server.interface';
 
 export { sourceIdentity } from './lib/playlist-source-identity.util';
+export * from './device-identity';
 
 export type {
     ContentCertification,

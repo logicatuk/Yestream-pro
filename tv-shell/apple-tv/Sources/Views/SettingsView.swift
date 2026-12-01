@@ -109,6 +109,43 @@ public struct SettingsView: View {
                         Text("Preview Expired & Activation Screen")
                     }
                 }
+
+                Toggle(isOn: Binding(
+                    get: { cloud.ownerLock },
+                    set: { nextVal in
+                        Task {
+                            await cloud.setOwnerLock(nextVal)
+                        }
+                    }
+                )) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Lock my device")
+                        Text(
+                            cloud.ownerLock
+                                ? "ON: Reinstall requires MAC + 6-digit key."
+                                : "OFF (Default): Reinstall restores playlists automatically."
+                        )
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                    }
+                }
+                .disabled(cloud.ownerLockLoading || (cloud.registration?.credential ?? "").isEmpty)
+
+                if let lockErr = cloud.ownerLockError {
+                    Text(lockErr)
+                        .font(.caption)
+                        .foregroundColor(.red)
+                }
+
+                Button(action: {
+                    cloud.recoveryError = nil
+                    cloud.isTransferModalOpen = true
+                }) {
+                    HStack {
+                        Image(systemName: "arrow.left.arrow.right")
+                        Text("Restore from another device")
+                    }
+                }
             }
 
             // ==========================================

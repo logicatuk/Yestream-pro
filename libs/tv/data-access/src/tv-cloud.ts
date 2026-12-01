@@ -1,5 +1,26 @@
+import {
+    computeV1Fingerprint,
+    DerivedHardwareIdentity,
+    DeviceBootView,
+    DeviceErrorResponse,
+    DeviceRecoverRequest,
+    DeviceRegisterRequest,
+    DeviceRegisterResponse,
+    formatMacAddressInput,
+    isValidKey6,
+    isValidMacAddress,
+    normalizeMacInput,
+    OwnerLockResponse,
+    YestreamPlatformKey,
+} from '@iptvnator/shared/interfaces/device-identity';
+
 export const YESTREAM_CLOUD_ORIGIN = 'https://yestream-405211835468.europe-west2.run.app';
 const YESTREAM_STORAGE_KEY = 'yestream_device_identity_v1';
+const YESTREAM_LEGACY_RAW_ID_KEY = 'yestream_raw_hardware_id';
+const YESTREAM_WEBOS_CONSENT_KEY = 'yestream_webos_consent_v1';
+const TV_OS_ID_TIMEOUT_MS = 4000;
+
+export type TvBootView = DeviceBootView | 'consent';
 
 export interface TvCloudPlaylist {
     id: string;
@@ -18,24 +39,46 @@ export interface TvCloudPlaylist {
 export interface TvDeviceRegistration {
     deviceId?: string;
     mac: string;
-    key6: string;
-    deviceKey: string;
-    credential?: string;
-    fingerprint: string;
-    status: 'trial' | 'active' | 'expired' | 'suspended';
-    plan: string;
-    expiresAt: string;
-    serverTime: string;
-    portalLoginUrl: string;
+    key6: string | null;
+    deviceKey: string | null;
+    credential?: string | null;
+    status?: 'trial' | 'active' | 'expired' | 'suspended' | string;
+    plan?: string;
+    expiresAt?: string;
+    serverTime?: string;
+    accessAllowed?: boolean;
+    remainingDays?: number | null;
+    ownerLock?: boolean;
+    recoveredAuto?: boolean;
+    requiresRecovery?: boolean;
+    playlistsLocked?: boolean;
+    recoveryMessage?: string | null;
+    portalLoginUrl?: string | null;
+    recoveryPortalUrl?: string | null;
+    activateUrl?: string | null;
     playlists?: TvCloudPlaylist[];
     configVersion?: number;
     platform?: string;
     model?: string;
     os?: string;
     trialDays?: number;
+    v1Bound?: boolean;
 }
 
-// Compact, bulletproof SHA-256 fallback for Smart TV environments (older webOS / Tizen)
+export interface TvBootState {
+    bootView: TvBootView;
+    registration: TvDeviceRegistration | null;
+    playlistsLocked: boolean;
+    autoRestoreNotice?: string | null;
+    errorMessage?: string | null;
+    conflictBanner?: {
+        message: string;
+        recoveryPortalUrl?: string;
+        activateUrl?: string;
+    } | null;
+}
+
+// Compact SHA-256 fallback for Smart TV environments (older webOS / Tizen without WebCrypto on file://)
 function sha256Pure(ascii: string): string {
     const mathPow = Math.pow;
     const maxWord = mathPow(2, 32);
@@ -155,12 +198,33 @@ export function detectTvPlatform(): {
     model: string;
     os: string;
     appVersion: string;
+    platformKey: YestreamPlatformKey | null;
 } {
     const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
-    const appVersion = '0.25.5';
+    const appVersion = '0.25.6';
+    const win = typeof window !== 'undefined' ? (window as any) : {};
+    const hasVegaMeta =
+        typeof document !== 'undefined' &&
+        Boolean(
+            document.querySelector('meta[name="yestream-tv-runtime"][content="vega"]')
+        );
 
-    // LG webOS detection
-    const isWebOS = /webOS|web0s|NetCast/i.test(ua) || typeof (window as any)?.webOS !== 'undefined';
+    // 1. Amazon Fire TV Vega (weak platform -> hardwareFingerprint: null)
+    if (hasVegaMeta || /Kepler|VegaOS/i.test(ua) || typeof win.kepler !== 'undefined') {
+        return {
+            platform: 'Fire TV Vega',
+            model: 'Amazon Fire TV Vega',
+            os: 'Vega OS',
+            appVersion,
+            platformKey: null,
+        };
+    }
+
+    // 2. LG webOS detection
+    const isWebOS =
+        /webOS|web0s|NetCast/i.test(ua) ||
+        typeof win.webOS !== 'undefined' ||
+        typeof win.PalmServiceBridge !== 'undefined';
     if (isWebOS) {
         const verMatch = ua.match(/web0s\/([0-9.]+)|webOS\/([0-9.]+)/i);
         const ver = verMatch ? verMatch[1] || verMatch[2] : '5.x+';
@@ -169,11 +233,15 @@ export function detectTvPlatform(): {
             model: `LG Smart TV (webOS ${ver})`,
             os: `webOS ${ver}`,
             appVersion,
+            platformKey: 'webos',
         };
     }
 
-    // Samsung Tizen detection
-    const isTizen = /Tizen/i.test(ua) || typeof (window as any)?.tizen !== 'undefined';
+    // 3. Samsung Tizen detection
+    const isTizen =
+        /Tizen/i.test(ua) ||
+        typeof win.tizen !== 'undefined' ||
+        typeof win.webapis !== 'undefined';
     if (isTizen) {
         const verMatch = ua.match(/Tizen[ /]([0-9.]+)/i);
         const ver = verMatch ? verMatch[1] : 'Tizen';
@@ -182,69 +250,204 @@ export function detectTvPlatform(): {
             model: `Samsung Smart TV (Tizen ${ver})`,
             os: `Tizen ${ver}`,
             appVersion,
+            platformKey: 'tizen',
         };
     }
 
-    // Generic TV / Android TV / Web
-    if (/Android.*TV|AFTT|AFTM|FireTV/i.test(ua)) {
+    // 4. Generic Browser / Non-native TV Web fallback (weak => null)
+    return {
+        platform: 'Web',
+        model: 'Living Room TV Browser',
+        os: 'Web',
+        appVersion,
+        platformKey: null,
+    };
+}
+
+export function hasWebOsConsent(): boolean {
+    try {
+        return localStorage.getItem(YESTREAM_WEBOS_CONSENT_KEY) === 'accepted';
+    } catch {
+        return false;
+    }
+}
+
+export function grantWebOsConsent(): void {
+    try {
+        localStorage.setItem(YESTREAM_WEBOS_CONSENT_KEY, 'accepted');
+    } catch {
+        // ignore
+    }
+}
+
+async function readTizenDuid(): Promise<string | null> {
+    const win = typeof window !== 'undefined' ? (window as any) : {};
+    if (
+        typeof win.webapis === 'undefined' ||
+        !win.webapis ||
+        !win.webapis.productinfo ||
+        typeof win.webapis.productinfo.getDuid !== 'function'
+    ) {
+        return null;
+    }
+
+    return new Promise((resolve) => {
+        let settled = false;
+        const timer = setTimeout(() => {
+            if (!settled) {
+                settled = true;
+                resolve(null);
+            }
+        }, TV_OS_ID_TIMEOUT_MS);
+
+        try {
+            const duid = win.webapis.productinfo.getDuid();
+            if (!settled) {
+                settled = true;
+                clearTimeout(timer);
+                resolve(typeof duid === 'string' ? duid : null);
+            }
+        } catch {
+            if (!settled) {
+                settled = true;
+                clearTimeout(timer);
+                resolve(null);
+            }
+        }
+    });
+}
+
+async function readWebOsLgUdid(): Promise<string | null> {
+    const win = typeof window !== 'undefined' ? (window as any) : {};
+
+    // Primary: webOS.service.request if webOSTV.js is loaded
+    if (win.webOS && win.webOS.service && typeof win.webOS.service.request === 'function') {
+        return new Promise((resolve) => {
+            let settled = false;
+            const timer = setTimeout(() => {
+                if (!settled) {
+                    settled = true;
+                    resolve(null);
+                }
+            }, TV_OS_ID_TIMEOUT_MS);
+
+            try {
+                win.webOS.service.request('luna://com.webos.service.sm', {
+                    method: 'deviceid/getIDs',
+                    parameters: { idType: ['LGUDID'] },
+                    onSuccess: (res: any) => {
+                        if (settled) return;
+                        settled = true;
+                        clearTimeout(timer);
+                        const list = Array.isArray(res && res.idList) ? res.idList : [];
+                        const match = list.find((item: any) => item && item.idType === 'LGUDID');
+                        resolve(match && typeof match.idValue === 'string' ? match.idValue : null);
+                    },
+                    onFailure: () => {
+                        if (settled) return;
+                        settled = true;
+                        clearTimeout(timer);
+                        resolve(null);
+                    },
+                });
+            } catch {
+                if (!settled) {
+                    settled = true;
+                    clearTimeout(timer);
+                    resolve(null);
+                }
+            }
+        });
+    }
+
+    // Secondary: built-in PalmServiceBridge
+    const Bridge = win.PalmServiceBridge;
+    if (!Bridge) return null;
+
+    return new Promise((resolve) => {
+        const bridge = new Bridge();
+        let settled = false;
+        const finish = (value: string | null) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            try {
+                bridge.cancel();
+            } catch {
+                // ignore
+            }
+            resolve(value);
+        };
+        const timer = setTimeout(() => finish(null), TV_OS_ID_TIMEOUT_MS);
+        bridge.onservicecallback = (text: string) => {
+            try {
+                const data = JSON.parse(text);
+                const list = Array.isArray(data && data.idList) ? data.idList : [];
+                const match = list.find((item: any) => item && item.idType === 'LGUDID');
+                finish(match && typeof match.idValue === 'string' ? match.idValue : null);
+            } catch {
+                finish(null);
+            }
+        };
+        try {
+            bridge.call(
+                'luna://com.webos.service.sm/deviceid/getIDs',
+                JSON.stringify({ idType: ['LGUDID'] })
+            );
+        } catch {
+            finish(null);
+        }
+    });
+}
+
+interface TvOsIdentityResult extends DerivedHardwareIdentity {
+    ok: boolean;
+    needsConsent?: boolean;
+    error?: string;
+}
+
+export async function deriveTvHardwareIdentity(): Promise<TvOsIdentityResult> {
+    const info = detectTvPlatform();
+    if (!info.platformKey) {
         return {
-            platform: 'Android TV',
-            model: 'Smart TV Client',
-            os: 'Android TV',
-            appVersion,
+            ok: true,
+            hardwareFingerprint: null,
+            hwidStrength: 'weak',
+        };
+    }
+
+    if (info.platformKey === 'webos' && !hasWebOsConsent()) {
+        return {
+            ok: false,
+            needsConsent: true,
+            hardwareFingerprint: null,
+            hwidStrength: 'weak',
+            error: 'LG user agreement consent is required before reading device ID.',
+        };
+    }
+
+    let rawOsId: string | null = null;
+    if (info.platformKey === 'tizen') {
+        rawOsId = await readTizenDuid();
+    } else if (info.platformKey === 'webos') {
+        rawOsId = await readWebOsLgUdid();
+    }
+
+    const derived = await computeV1Fingerprint(info.platformKey, rawOsId, hashSha256);
+    if (!derived.hardwareFingerprint) {
+        return {
+            ok: false,
+            hardwareFingerprint: null,
+            hwidStrength: 'weak',
+            error: 'TV hardware identifier could not be read.',
         };
     }
 
     return {
-        platform: 'Smart TV',
-        model: 'Living Room TV',
-        os: 'webOS',
-        appVersion,
+        ok: true,
+        hardwareFingerprint: derived.hardwareFingerprint,
+        hwidStrength: derived.hwidStrength,
     };
-}
-
-export async function getOrCreateTvHardwareIdentity(forceNew = false): Promise<{
-    mac: string;
-    fingerprint: string;
-}> {
-    let rawId = forceNew ? '' : '';
-    try {
-        if (!forceNew) {
-            rawId = localStorage.getItem('yestream_raw_hardware_id') || '';
-        }
-    } catch {
-        // ignore
-    }
-
-    if (!rawId) {
-        const screenInfo =
-            typeof window !== 'undefined' && window.screen
-                ? `${window.screen.width}x${window.screen.height}x${window.screen.colorDepth}`
-                : '1920x1080x24';
-        const navInfo = `${typeof navigator !== 'undefined' ? navigator.userAgent : 'tv'}-${Date.now()}-${Math.random()}`;
-        rawId = `tv-${navInfo}-${screenInfo}`;
-        try {
-            localStorage.setItem('yestream_raw_hardware_id', rawId);
-        } catch {
-            // ignore
-        }
-    }
-
-    const fingerprint = await hashSha256(`yestream-pro-fp:${rawId}`);
-    const macHash = await hashSha256(`yestream-pro-mac:${rawId}`);
-
-    const macBytes: number[] = [];
-    for (let i = 0; i < 6; i++) {
-        macBytes.push(parseInt(macHash.slice(i * 2, i * 2 + 2), 16));
-    }
-    // Set locally administered unicast bit
-    macBytes[0] = (macBytes[0] & 0xfe) | 0x02;
-
-    const mac = macBytes
-        .map((b) => b.toString(16).padStart(2, '0').toUpperCase())
-        .join(':');
-
-    return { mac, fingerprint };
 }
 
 export function loadStoredTvRegistration(): TvDeviceRegistration | null {
@@ -262,39 +465,101 @@ export function loadStoredTvRegistration(): TvDeviceRegistration | null {
 
 export function saveStoredTvRegistration(data: TvDeviceRegistration): void {
     try {
-        localStorage.setItem(YESTREAM_STORAGE_KEY, JSON.stringify(data));
+        // Never persist hardwareFingerprint or raw hardware ID in localStorage.
+        const cleanSnapshot: TvDeviceRegistration = {
+            deviceId: data.deviceId,
+            mac: data.mac,
+            key6: data.key6,
+            deviceKey: data.deviceKey,
+            credential: data.credential,
+            status: data.status,
+            plan: data.plan,
+            expiresAt: data.expiresAt,
+            serverTime: data.serverTime,
+            accessAllowed: data.accessAllowed,
+            remainingDays: data.remainingDays,
+            portalLoginUrl: data.portalLoginUrl,
+            recoveryPortalUrl: data.recoveryPortalUrl,
+            activateUrl: data.activateUrl,
+            configVersion: data.configVersion,
+            platform: data.platform,
+            model: data.model,
+            os: data.os,
+            trialDays: data.trialDays,
+            v1Bound: data.v1Bound,
+        };
+        localStorage.setItem(YESTREAM_STORAGE_KEY, JSON.stringify(cleanSnapshot));
+        localStorage.removeItem(YESTREAM_LEGACY_RAW_ID_KEY);
     } catch {
         // ignore
     }
 }
 
-export function buildCustomerLoginUrl(mac: string, key: string): string {
+export function buildCustomerLoginUrl(mac: string, key?: string | null): string {
+    const keyParam = key ? `&key=${encodeURIComponent(key)}` : '';
     return `${YESTREAM_CLOUD_ORIGIN}/customer/login?mac=${encodeURIComponent(
         mac
-    )}&key=${encodeURIComponent(key)}&redirect=/me/playlists`;
+    )}${keyParam}&redirect=/me/playlists`;
 }
 
-/**
- * Registers this TV hardware with Yestream Cloud API (/api/v1/devices/register).
- * Exactly like Web & Android implementation.
- */
-export async function registerTvDevice(forceNew = false): Promise<TvDeviceRegistration> {
-    const hw = await getOrCreateTvHardwareIdentity(forceNew);
+function resolveBootViewFromReg(reg: TvDeviceRegistration): TvBootView {
+    if (reg.status === 'decommissioned') return 'decommissioned';
+    if (reg.requiresRecovery) return 'recovery';
+    if (isTvExpired(reg)) return 'expired';
+    return 'home';
+}
+
+export async function registerTvSession(): Promise<TvBootState> {
     const platformInfo = detectTvPlatform();
-    const stored = forceNew ? null : loadStoredTvRegistration();
+    const stored = loadStoredTvRegistration();
+    const hasExistingAccount = Boolean((stored && stored.credential) || (stored && stored.mac));
 
-    const mac = stored?.mac || hw.mac;
-    const fingerprint = stored?.fingerprint || hw.fingerprint;
+    const osIdentity = await deriveTvHardwareIdentity();
+    if (osIdentity.needsConsent) {
+        return {
+            bootView: 'consent',
+            registration: stored,
+            playlistsLocked: true,
+            errorMessage: osIdentity.error || null,
+        };
+    }
 
-    const payload = {
-        mac,
-        hardwareFingerprint: fingerprint,
-        credential: stored?.credential || undefined,
+    if (!osIdentity.ok && hasExistingAccount) {
+        return {
+            bootView: 'retry',
+            registration: stored,
+            playlistsLocked: true,
+            errorMessage: osIdentity.error || 'Unable to verify TV hardware identity.',
+        };
+    }
+
+    const effectiveIdentity: DerivedHardwareIdentity = osIdentity.ok
+        ? {
+              hardwareFingerprint: osIdentity.hardwareFingerprint,
+              hwidStrength: osIdentity.hwidStrength,
+          }
+        : { hardwareFingerprint: null, hwidStrength: 'weak' };
+
+    const legacyMac =
+        stored && !stored.v1Bound && stored.mac ? stored.mac : undefined;
+
+    const payload: DeviceRegisterRequest = {
+        hardwareFingerprint:
+            effectiveIdentity.hwidStrength === 'weak'
+                ? null
+                : effectiveIdentity.hardwareFingerprint,
+        hwidStrength: effectiveIdentity.hwidStrength,
         platform: platformInfo.platform,
         model: platformInfo.model,
         os: platformInfo.os,
         appVersion: platformInfo.appVersion,
     };
+    if (stored && stored.credential) {
+        payload.credential = stored.credential;
+    }
+    if (legacyMac) {
+        payload.mac = legacyMac;
+    }
 
     try {
         const res = await fetch(`${YESTREAM_CLOUD_ORIGIN}/api/v1/devices/register`, {
@@ -303,69 +568,321 @@ export async function registerTvDevice(forceNew = false): Promise<TvDeviceRegist
             body: JSON.stringify(payload),
         });
 
-        if (res.ok) {
-            const json = await res.json();
-            const key = json.key6 || json.deviceKey || stored?.key6 || '000000';
-            const registration: TvDeviceRegistration = {
-                deviceId: json.deviceId || stored?.deviceId,
-                mac: json.mac || mac,
-                key6: key,
-                deviceKey: key,
-                credential: json.credential || stored?.credential,
-                fingerprint: json.hardwareFingerprint || fingerprint,
-                status: json.status || 'trial',
-                plan: json.plan || 'TRIAL',
+        if (res.status === 403) {
+            const errData = (await res.json().catch(() => ({}))) as DeviceErrorResponse;
+            return {
+                bootView: 'decommissioned',
+                registration: stored,
+                playlistsLocked: true,
+                errorMessage: errData.error || 'This device has been decommissioned. Contact support.',
+            };
+        }
+
+        if (res.status === 409) {
+            const errData = (await res.json().catch(() => ({}))) as DeviceErrorResponse;
+            if (errData.code === 'mac_already_claimed') {
+                return {
+                    bootView: 'recovery',
+                    registration: {
+                        mac: (stored && stored.mac) || '',
+                        key6: null,
+                        deviceKey: null,
+                        credential: null,
+                        requiresRecovery: true,
+                        playlistsLocked: true,
+                        recoveryPortalUrl: errData.recoveryPortalUrl || null,
+                        activateUrl: errData.activateUrl || null,
+                        recoveryMessage: errData.error || null,
+                    },
+                    playlistsLocked: true,
+                    errorMessage: errData.error || null,
+                };
+            }
+
+            if (stored && stored.credential) {
+                return {
+                    bootView: resolveBootViewFromReg(stored),
+                    registration: stored,
+                    playlistsLocked: false,
+                    conflictBanner: {
+                        message:
+                            errData.error ||
+                            'This TV is linked to another account. Use Transfer License or contact support.',
+                        recoveryPortalUrl: errData.recoveryPortalUrl,
+                        activateUrl: errData.activateUrl,
+                    },
+                };
+            }
+
+            return {
+                bootView: 'conflict',
+                registration: {
+                    mac: (stored && stored.mac) || '',
+                    key6: null,
+                    deviceKey: null,
+                    credential: null,
+                    recoveryPortalUrl: errData.recoveryPortalUrl || null,
+                    activateUrl: errData.activateUrl || null,
+                    recoveryMessage: errData.error || null,
+                },
+                playlistsLocked: true,
+                errorMessage:
+                    errData.error ||
+                    'This device is linked to another account. Use Transfer License / contact support.',
+            };
+        }
+
+        if (res.status === 429) {
+            const errData = (await res.json().catch(() => ({}))) as DeviceErrorResponse;
+            if (stored && stored.credential) {
+                return {
+                    bootView: resolveBootViewFromReg(stored),
+                    registration: stored,
+                    playlistsLocked: false,
+                    errorMessage:
+                        errData.error ||
+                        'Too many restore attempts — wait 15 minutes before retrying.',
+                };
+            }
+            return {
+                bootView: 'retry',
+                registration: stored,
+                playlistsLocked: true,
+                errorMessage:
+                    errData.error ||
+                    'Too many restore attempts — wait 15 minutes before retrying.',
+            };
+        }
+
+        if (!res.ok) {
+            const errData = (await res.json().catch(() => ({}))) as DeviceErrorResponse;
+            throw new Error(errData.error || `HTTP ${res.status}`);
+        }
+
+        const json = (await res.json()) as DeviceRegisterResponse;
+        if (json.status === 'decommissioned') {
+            return {
+                bootView: 'decommissioned',
+                registration: stored,
+                playlistsLocked: true,
+                errorMessage: 'This device has been decommissioned. Contact support.',
+            };
+        }
+
+        if (json.requiresRecovery || !json.credential) {
+            const recoveryReg: TvDeviceRegistration = {
+                deviceId: json.deviceId,
+                mac: json.mac,
+                key6: null,
+                deviceKey: null,
+                credential: null,
+                status: json.status,
+                plan: json.plan,
                 expiresAt: json.expiresAt || json.trialEndsAt || '',
-                serverTime: json.serverTime || new Date().toISOString(),
-                portalLoginUrl: json.portalLoginUrl || buildCustomerLoginUrl(json.mac || mac, key),
-                configVersion: json.configVersion || 1,
+                serverTime: json.serverTime,
+                accessAllowed: json.accessAllowed,
+                remainingDays: json.remainingDays ?? null,
+                ownerLock: Boolean(json.ownerLock),
+                requiresRecovery: true,
+                playlistsLocked: true,
+                recoveryMessage: json.recoveryMessage || null,
+                portalLoginUrl: null,
+                recoveryPortalUrl: json.recoveryPortalUrl || null,
+                activateUrl: json.activateUrl || null,
                 platform: platformInfo.platform,
                 model: platformInfo.model,
                 os: platformInfo.os,
-                trialDays: json.trialDays || 1,
             };
-            saveStoredTvRegistration(registration);
-            return registration;
-        } else if (res.status === 409 && !forceNew) {
-            // MAC conflict: regenerate
-            return await registerTvDevice(true);
+            return {
+                bootView: 'recovery',
+                registration: recoveryReg,
+                playlistsLocked: true,
+            };
         }
-    } catch {
-        // Offline or connection error
+
+        const key = json.key6 || json.deviceKey || (stored && stored.key6) || null;
+        const registration: TvDeviceRegistration = {
+            deviceId: json.deviceId || (stored ? stored.deviceId : undefined),
+            mac: json.mac,
+            key6: key,
+            deviceKey: key,
+            credential: json.credential,
+            status: json.status || 'trial',
+            plan: json.plan || 'TRIAL',
+            expiresAt: json.expiresAt || json.trialEndsAt || '',
+            serverTime: json.serverTime || new Date().toISOString(),
+            accessAllowed: json.accessAllowed,
+            remainingDays: json.remainingDays ?? null,
+            ownerLock: Boolean(json.ownerLock),
+            recoveredAuto: Boolean(json.recoveredAuto),
+            requiresRecovery: false,
+            playlistsLocked: Boolean(json.playlistsLocked),
+            portalLoginUrl:
+                json.portalLoginUrl ||
+                buildCustomerLoginUrl(json.mac, key),
+            activateUrl: json.activateUrl || null,
+            configVersion: json.configVersion || 1,
+            platform: platformInfo.platform,
+            model: platformInfo.model,
+            os: platformInfo.os,
+            trialDays: json.trialDays || 7,
+            v1Bound: true,
+        };
+        saveStoredTvRegistration(registration);
+        return {
+            bootView: resolveBootViewFromReg(registration),
+            registration,
+            playlistsLocked: Boolean(registration.playlistsLocked),
+            autoRestoreNotice: json.recoveredAuto
+                ? 'Device recognized - your playlists were restored.'
+                : null,
+        };
+    } catch (err) {
+        if (stored && stored.credential) {
+            return {
+                bootView: resolveBootViewFromReg(stored),
+                registration: stored,
+                playlistsLocked: false,
+                errorMessage: err instanceof Error ? err.message : String(err),
+            };
+        }
+        return {
+            bootView: 'retry',
+            registration: stored,
+            playlistsLocked: true,
+            errorMessage: 'Unable to reach Yestream Cloud. Check your network and retry.',
+        };
+    }
+}
+
+export async function recoverTvDevice(
+    macInput: string,
+    key6Input: string
+): Promise<{
+    ok: boolean;
+    cooldown?: boolean;
+    error?: string;
+    state?: TvBootState;
+}> {
+    const cleanMac = formatMacAddressInput(macInput);
+    const cleanKey6 = key6Input.trim();
+    if (!isValidMacAddress(cleanMac) || !isValidKey6(cleanKey6)) {
+        return {
+            ok: false,
+            error: 'Enter a valid MAC address (AA:BB:CC:DD:EE:FF) and 6-digit device key.',
+        };
     }
 
-    if (stored) return stored;
+    const platformInfo = detectTvPlatform();
+    const osIdentity = await deriveTvHardwareIdentity();
+    const fp = osIdentity.ok && osIdentity.hwidStrength === 'strong'
+        ? osIdentity.hardwareFingerprint
+        : null;
 
-    const fallbackKey = '021845';
-    const fallback: TvDeviceRegistration = {
-        mac,
-        key6: fallbackKey,
-        deviceKey: fallbackKey,
-        fingerprint,
-        status: 'trial',
-        plan: 'TRIAL',
-        expiresAt: new Date(Date.now() + 86400000).toISOString(),
-        serverTime: new Date().toISOString(),
-        portalLoginUrl: buildCustomerLoginUrl(mac, fallbackKey),
-        configVersion: 1,
+    const payload: DeviceRecoverRequest = {
+        mac: cleanMac,
+        key6: cleanKey6,
+        hardwareFingerprint: fp,
+        hwidStrength: fp ? 'strong' : 'weak',
         platform: platformInfo.platform,
         model: platformInfo.model,
         os: platformInfo.os,
+        appVersion: platformInfo.appVersion,
     };
-    saveStoredTvRegistration(fallback);
-    return fallback;
+
+    try {
+        const res = await fetch(`${YESTREAM_CLOUD_ORIGIN}/api/v1/devices/recover`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+        });
+
+        if (res.status === 401) {
+            return { ok: false, error: 'Invalid MAC address or 6-digit device key' };
+        }
+        if (res.status === 429) {
+            return {
+                ok: false,
+                cooldown: true,
+                error: 'Too many attempts — wait 10 minutes before retrying',
+            };
+        }
+        if (res.status === 409) {
+            const errData = (await res.json().catch(() => ({}))) as DeviceErrorResponse;
+            return {
+                ok: false,
+                error: errData.error || 'This device is linked to another account.',
+                state: {
+                    bootView: 'conflict',
+                    registration: null,
+                    playlistsLocked: true,
+                    errorMessage: errData.error || null,
+                },
+            };
+        }
+        if (!res.ok) {
+            const errData = (await res.json().catch(() => ({}))) as DeviceErrorResponse;
+            return { ok: false, error: errData.error || `Recovery failed (HTTP ${res.status})` };
+        }
+
+        const json = (await res.json()) as DeviceRegisterResponse;
+        if (!json.credential) {
+            return { ok: false, error: 'Recovery response missing credential.' };
+        }
+
+        const key = json.key6 || json.deviceKey || cleanKey6;
+        const registration: TvDeviceRegistration = {
+            deviceId: json.deviceId,
+            mac: json.mac,
+            key6: key,
+            deviceKey: key,
+            credential: json.credential,
+            status: json.status || 'trial',
+            plan: json.plan || 'TRIAL',
+            expiresAt: json.expiresAt || json.trialEndsAt || '',
+            serverTime: json.serverTime || new Date().toISOString(),
+            accessAllowed: json.accessAllowed,
+            remainingDays: json.remainingDays ?? null,
+            ownerLock: Boolean(json.ownerLock),
+            requiresRecovery: false,
+            playlistsLocked: false,
+            portalLoginUrl: json.portalLoginUrl || buildCustomerLoginUrl(json.mac, key),
+            activateUrl: json.activateUrl || null,
+            configVersion: json.configVersion || 1,
+            platform: platformInfo.platform,
+            model: platformInfo.model,
+            os: platformInfo.os,
+            v1Bound: true,
+        };
+        saveStoredTvRegistration(registration);
+        return {
+            ok: true,
+            state: {
+                bootView: resolveBootViewFromReg(registration),
+                registration,
+                playlistsLocked: false,
+            },
+        };
+    } catch {
+        return { ok: false, error: 'Network error while unlocking device.' };
+    }
+}
+
+/** Backwards-compatible wrapper returning registration for existing callers. */
+export async function registerTvDevice(): Promise<TvDeviceRegistration | null> {
+    const state = await registerTvSession();
+    return state.registration;
 }
 
 /**
  * Synchronizes with Yestream Cloud API (/api/v1/device/sync) using Bearer credential.
- * Exactly like Web & Android implementation.
  */
 export async function syncTvDevice(
     currentReg: TvDeviceRegistration
-): Promise<{ registration: TvDeviceRegistration; playlists: TvCloudPlaylist[] }> {
-    let reg = currentReg;
-    if (!reg.credential) {
-        reg = await registerTvDevice();
+): Promise<{ registration: TvDeviceRegistration; playlists: TvCloudPlaylist[]; bootView?: TvBootView }> {
+    const reg = currentReg;
+    if (!reg || !reg.credential || reg.playlistsLocked || reg.requiresRecovery) {
+        return { registration: reg, playlists: [], bootView: reg?.requiresRecovery ? 'recovery' : undefined };
     }
 
     try {
@@ -397,8 +914,27 @@ export async function syncTvDevice(
                     deviceData.expiresAt ||
                     data.expiresAt ||
                     reg.expiresAt,
+                accessAllowed:
+                    typeof entitlementData.accessAllowed === 'boolean'
+                        ? entitlementData.accessAllowed
+                        : typeof data.accessAllowed === 'boolean'
+                        ? data.accessAllowed
+                        : reg.accessAllowed,
+                remainingDays:
+                    entitlementData.remainingDays !== undefined
+                        ? entitlementData.remainingDays
+                        : data.remainingDays !== undefined
+                        ? data.remainingDays
+                        : reg.remainingDays,
+                activateUrl: data.activateUrl || reg.activateUrl,
                 serverTime: data.serverTime || new Date().toISOString(),
                 configVersion: data.configVersion || reg.configVersion,
+                ownerLock:
+                    typeof deviceData.ownerLock === 'boolean'
+                        ? deviceData.ownerLock
+                        : typeof data.ownerLock === 'boolean'
+                        ? data.ownerLock
+                        : reg.ownerLock,
                 key6: key,
                 deviceKey: key,
                 portalLoginUrl: deviceData.portalLoginUrl || buildCustomerLoginUrl(reg.mac, key),
@@ -408,11 +944,15 @@ export async function syncTvDevice(
             return {
                 registration: updatedReg,
                 playlists: Array.isArray(data.playlists) ? data.playlists : [],
+                bootView: resolveBootViewFromReg(updatedReg),
             };
         } else if (res.status === 401) {
-            // Re-authenticate
-            const refreshed = await registerTvDevice();
-            return { registration: refreshed, playlists: [] };
+            const refreshed = await registerTvSession();
+            return {
+                registration: refreshed.registration || reg,
+                playlists: [],
+                bootView: refreshed.bootView,
+            };
         }
     } catch {
         // Network offline
@@ -422,13 +962,62 @@ export async function syncTvDevice(
 }
 
 /**
+ * Updates the device Owner Lock setting (PATCH /api/v1/device/owner-lock) using Bearer credential.
+ */
+export async function setTvOwnerLock(
+    currentReg: TvDeviceRegistration | null,
+    ownerLock: boolean
+): Promise<{
+    ok: boolean;
+    ownerLock?: boolean;
+    registration?: TvDeviceRegistration;
+    error?: string;
+}> {
+    if (!currentReg || !currentReg.credential) {
+        return { ok: false, error: 'Device credential unavailable.' };
+    }
+    try {
+        const res = await fetch(`${YESTREAM_CLOUD_ORIGIN}/api/v1/device/owner-lock`, {
+            method: 'PATCH',
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${currentReg.credential}`,
+            },
+            body: JSON.stringify({ ownerLock }),
+        });
+
+        if (!res.ok) {
+            const errData = (await res.json().catch(() => ({}))) as DeviceErrorResponse;
+            return {
+                ok: false,
+                error: errData.error || `Failed to update lock (HTTP ${res.status})`,
+            };
+        }
+
+        const data = (await res.json().catch(() => ({ ownerLock }))) as OwnerLockResponse;
+        const confirmed = Boolean(data.ownerLock);
+        const updated: TvDeviceRegistration = {
+            ...currentReg,
+            ownerLock: confirmed,
+        };
+        saveStoredTvRegistration(updated);
+        return { ok: true, ownerLock: confirmed, registration: updated };
+    } catch (err) {
+        return {
+            ok: false,
+            error: err instanceof Error ? err.message : 'Network error updating device lock.',
+        };
+    }
+}
+
+/**
  * Deletes a playlist from the Yestream Cloud backend (/api/v1/device/playlists/:id).
  */
 export async function deleteTvCloudPlaylist(
     reg: TvDeviceRegistration | null,
     playlistId: string
 ): Promise<boolean> {
-    if (!reg?.credential) return false;
+    if (!reg || !reg.credential || reg.playlistsLocked || reg.requiresRecovery) return false;
     try {
         const res = await fetch(
             `${YESTREAM_CLOUD_ORIGIN}/api/v1/device/playlists/${encodeURIComponent(playlistId)}`,
@@ -448,18 +1037,20 @@ export async function deleteTvCloudPlaylist(
 
 export function isTvExpired(registration: TvDeviceRegistration | null): boolean {
     if (!registration) return false;
+    if (registration.requiresRecovery) return false;
+    if (typeof registration.accessAllowed === 'boolean') {
+        return !registration.accessAllowed;
+    }
     if (registration.status === 'expired' || registration.status === 'suspended') {
         return true;
     }
     if (registration.plan === 'FOREVER' || registration.plan === 'LIFETIME') {
         return false;
     }
-    if (registration.expiresAt) {
+    if (registration.expiresAt && registration.serverTime) {
         const expiry = Date.parse(registration.expiresAt);
-        const now = registration.serverTime
-            ? Date.parse(registration.serverTime)
-            : Date.now();
-        if (!isNaN(expiry) && expiry <= now) {
+        const now = Date.parse(registration.serverTime);
+        if (!isNaN(expiry) && !isNaN(now) && expiry <= now) {
             return true;
         }
     }

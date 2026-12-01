@@ -6,6 +6,10 @@ sub requestDevice()
     payload = m.top.payload
     if m.top.operation = "register"
         result = registerDevice(payload)
+    else if m.top.operation = "recover"
+        result = recoverDevice(payload)
+    else if m.top.operation = "ownerLock"
+        result = setDeviceOwnerLock(payload.credential, payload.ownerLock)
     else
         saved = false
         if m.top.operation = "add"

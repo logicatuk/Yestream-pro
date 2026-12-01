@@ -440,7 +440,7 @@ public class MainActivity extends Activity {
             (view, message, sourceOrigin, isMainFrame, replyProxy) -> {
                 if (view == webView && server != null && isMainFrame && origin.equals(bridgeOrigin)
                     && origin.equals(sourceOrigin.toString()) && message.getType() == WebMessageCompat.TYPE_STRING) {
-                    bridge.receive(message.getData());
+                    bridge.receive(message.getData(), replyProxy);
                 }
             });
         bridgeOrigin = origin;

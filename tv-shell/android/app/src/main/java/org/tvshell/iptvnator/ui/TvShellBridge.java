@@ -2,6 +2,9 @@ package org.tvshell.iptvnator.ui;
 
 import android.util.Log;
 
+import androidx.webkit.JavaScriptReplyProxy;
+
+import org.json.JSONObject;
 import org.tvshell.iptvnator.ShellApp;
 import org.tvshell.iptvnator.backend.Json;
 
@@ -15,7 +18,7 @@ final class TvShellBridge {
         this.activity = activity;
     }
 
-    void receive(String message) {
+    void receive(String message, JavaScriptReplyProxy replyProxy) {
         if (message == null || message.length() > 64 * 1024) return;
         Object parsed;
         try {
@@ -76,6 +79,45 @@ final class TvShellBridge {
             case "openSettings":
                 activity.openSettings();
                 break;
+            case "getHardwareId": {
+                String requestId = stringAt(args, 1);
+                String rawOsId = AndroidDeviceIdentityStore.readAndroidId(activity);
+                JSONObject res = new JSONObject();
+                try {
+                    res.put("type", "yestreamDeviceReply");
+                    res.put("requestId", requestId);
+                    res.put("rawOsId", rawOsId != null ? rawOsId : JSONObject.NULL);
+                } catch (Exception ignored) {}
+                replyJson(replyProxy, res);
+                break;
+            }
+            case "loadDeviceCredential": {
+                String requestId = stringAt(args, 1);
+                JSONObject res = AndroidDeviceIdentityStore.loadCredential(activity);
+                try {
+                    res.put("type", "yestreamDeviceReply");
+                    res.put("requestId", requestId);
+                } catch (Exception ignored) {}
+                replyJson(replyProxy, res);
+                break;
+            }
+            case "saveDeviceCredential": {
+                String requestId = stringAt(args, 1);
+                String payloadJson = stringAt(args, 2);
+                JSONObject res = AndroidDeviceIdentityStore.saveCredential(activity, payloadJson);
+                try {
+                    res.put("type", "yestreamDeviceReply");
+                    res.put("requestId", requestId);
+                } catch (Exception ignored) {}
+                replyJson(replyProxy, res);
+                break;
+            }
+        }
+    }
+
+    private static void replyJson(JavaScriptReplyProxy replyProxy, JSONObject obj) {
+        if (replyProxy != null && obj != null) {
+            replyProxy.postMessage(obj.toString());
         }
     }
 

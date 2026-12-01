@@ -17,6 +17,7 @@ import { countMainProcessSqlStatements } from './app/services/main-sql-statement
 import { readCompileCacheOutcome } from './app/services/compile-cache';
 import { applyElectronNetworkDefaults } from './app/util/network-defaults';
 import { registerStaticHeaderShims } from './app/services/request-header-overrides.service';
+import { registerElectronDeviceIdentityHandlers } from './app/services/device-identity.service';
 import WindowEvents from './app/events/window.events';
 import { bootstrapWindowCloseGuard } from './app/services/window-close-guard.service';
 import { environment } from './environments/environment';
@@ -139,6 +140,7 @@ export default class Main {
         );
         App.onMainWindowCreated(installApplicationMenu);
         registerStaticHeaderShims();
+        registerElectronDeviceIdentityHandlers();
         WindowEvents.bootstrapWindowEvents();
         PlaylistOpenEvents.bootstrapPlaylistOpenEvents();
 

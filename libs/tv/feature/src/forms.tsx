@@ -37,8 +37,12 @@ export function Sources({ tv }: { tv: TvModel }) {
     useEffect(() => {
         let mounted = true;
         void registerTvDevice().then(async (reg) => {
-            if (!mounted) return;
+            if (!mounted || !reg) return;
             setRegistration(reg);
+            if (reg.playlistsLocked || reg.requiresRecovery) {
+                setQrDataUrl('');
+                return;
+            }
             const portalUrl =
                 reg.portalLoginUrl ||
                 buildCustomerLoginUrl(reg.mac, reg.key6 || reg.deviceKey);
@@ -60,7 +64,7 @@ export function Sources({ tv }: { tv: TvModel }) {
     }, []);
 
     async function handleSyncCloud() {
-        if (!registration || syncing) return;
+        if (!registration || syncing || registration.playlistsLocked || registration.requiresRecovery) return;
         setSyncing(true);
         setSyncMsg('Syncing with Yestream Cloud…');
         try {
