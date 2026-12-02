@@ -358,9 +358,20 @@ public class MainActivity extends Activity {
                 customView = view;
                 customViewCallback = callback;
                 root.addView(view, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-                // Hide the WebView (View.GONE) so Chromium detaches WebView's 0.75 TV viewport scale
-                // and lets the fullscreen view own 100% of the physical TV display without double-compositing.
-                webView.setVisibility(View.GONE);
+                // Amazon WebView keeps its video SurfaceView under the original WebView.
+                // GONE skips its layout passes and leaves video at its inline dimensions.
+                if (getPackageManager().hasSystemFeature("amazon.hardware.fire_tv")) {
+                    // Its video overlay still uses the browsing viewport scale. The separate
+                    // fullscreen controls already occupy the physical display.
+                    float scale = loadedLayoutWidth > 0 && loadedScreenWidth > 0
+                        ? (float) loadedLayoutWidth / loadedScreenWidth : 1f;
+                    webView.setPivotX(0);
+                    webView.setPivotY(0);
+                    webView.setScaleX(scale);
+                    webView.setScaleY(scale);
+                } else {
+                    webView.setVisibility(View.GONE);
+                }
                 view.setFocusable(true);
                 view.requestLayout();
                 view.requestFocus();
@@ -691,6 +702,10 @@ public class MainActivity extends Activity {
 
     private void hideCustomView() {
         if (customView == null) return;
+        if (webView != null && getPackageManager().hasSystemFeature("amazon.hardware.fire_tv")) {
+            webView.setScaleX(1f);
+            webView.setScaleY(1f);
+        }
         root.removeView(customView);
         customView = null;
         if (webView != null) {

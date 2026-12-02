@@ -37,6 +37,7 @@
 
     var bridge = window.TvShell || null;
     var isAndroid = !!bridge && typeof bridge.postMessage === 'function';
+    var isFireTv = isAndroid && /Yestream\/[^ ]+ \(TV; Amazon AFT/i.test(navigator.userAgent);
     var api = {};
     var lastRect = null; // where focus last was, for recycled/removed elements
     var lastMediaUrl = null;
@@ -92,10 +93,70 @@
             '.' + FOCUS_CLASS + ':fullscreen,:fullscreen video.' + FOCUS_CLASS + ',' +
             '.' + FOCUS_CLASS + ':-webkit-full-screen,:-webkit-full-screen video.' + FOCUS_CLASS +
             '{outline:none!important;box-shadow:none!important}' +
+            // Rounded clipping and the animated detail shell can mask the Fire TV
+            // hardware video overlay even while its playback clock advances.
+            (isFireTv ? '.player-shell__viewport{border-radius:0!important}' +
+                '.shell__player--active{animation:none!important;transform:none!important}' : '') +
+            'app-web-player-view.fire-tv-player-fullscreen:popover-open{position:fixed!important;inset:0!important;' +
+            'width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;' +
+            'margin:0!important;padding:0!important;border:0!important;box-sizing:border-box;background:#000;color:inherit}' +
             'body.tv-shell *{cursor:none!important}' +
             'body.tv-shell ::-webkit-scrollbar{width:0;height:0}' +
             (fullMotion() ? '' : LITE_MOTION_CSS);
         (document.head || document.documentElement).appendChild(style);
+    }
+
+    // The shell window is already immersive. Keep the playing surface in this
+    // WebView: switching to Chromium's native fullscreen view can blank the
+    // Fire TV video overlay on both entry and return to the inline player.
+    function installFireTvPlayerFullscreen() {
+        if (!isFireTv || !HTMLElement.prototype.showPopover) return;
+        var request = Element.prototype.requestFullscreen;
+        if (!request) return;
+
+        Element.prototype.requestFullscreen = function () {
+            var player = this;
+            if (!player.matches('app-web-player-view') || player.hasAttribute('popover') ||
+                document.fullscreenElement || !player.isConnected) {
+                return request.apply(player, arguments);
+            }
+
+            player.setAttribute('popover', 'manual');
+            player.classList.add('fire-tv-player-fullscreen');
+            try {
+                player.showPopover();
+            } catch (error) {
+                player.classList.remove('fire-tv-player-fullscreen');
+                player.removeAttribute('popover');
+                return request.apply(player, arguments);
+            }
+
+            // Keep the shared controls, live guide, Back and shortcuts in sync
+            // with this player while it occupies the WebView's top layer.
+            var observer = new MutationObserver(function () {
+                if (!player.isConnected) exit();
+            });
+            function exit() {
+                observer.disconnect();
+                player.removeEventListener('toggle', onToggle);
+                delete document.fullscreenElement;
+                delete document.exitFullscreen;
+                if (player.matches(':popover-open')) player.hidePopover();
+                player.classList.remove('fire-tv-player-fullscreen');
+                player.removeAttribute('popover');
+                document.dispatchEvent(new Event('fullscreenchange'));
+                return Promise.resolve();
+            }
+            function onToggle() {
+                if (!player.matches(':popover-open')) exit();
+            }
+            Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: function () { return player; } });
+            Object.defineProperty(document, 'exitFullscreen', { configurable: true, value: exit });
+            observer.observe(document.body, { childList: true, subtree: true });
+            player.addEventListener('toggle', onToggle);
+            document.dispatchEvent(new Event('fullscreenchange'));
+            return Promise.resolve();
+        };
     }
 
     /** Motion a Stick pays for on every frame and a remote never needs (see the performance audit). */
@@ -835,6 +896,17 @@
             return;
         }
         if (event.key === 'Enter') {
+            var player = document.fullscreenElement;
+            if (isFireTv && player && player.classList.contains('fire-tv-player-fullscreen')) {
+                var bar = player.querySelector('.player-controls__bar');
+                var video = player.querySelector('video');
+                if (bar && video && !bar.classList.contains('player-controls__bar--visible')) {
+                    event.preventDefault();
+                    event.stopImmediatePropagation();
+                    revealPlayerControls(video);
+                    return;
+                }
+            }
             if (!active || active === document.body) {
                 if (focusFirst()) {
                     event.preventDefault();
@@ -1092,6 +1164,14 @@
         var active = document.activeElement;
         var target = active && active !== document.body ? active : document;
         var fullscreen = document.fullscreenElement;
+        if (isFireTv && fullscreen && key === 'Enter') {
+            var bar = fullscreen.querySelector('.player-controls__bar');
+            var video = fullscreen.querySelector('video');
+            if (video && bar && !bar.classList.contains('player-controls__bar--visible')) {
+                if (type === 'keydown') revealPlayerControls(video);
+                return true;
+            }
+        }
         var dir = DIR[key];
         if (type === 'keyup' && dir) heldArrow = null;
         // The fullscreen Android view can deliver trusted input to frames and text editors.
@@ -1642,6 +1722,7 @@
         if (isAndroid) document.documentElement.classList.add('android-tv-shell');
         document.body.classList.add('tv-shell');
         installStyle();
+        installFireTvPlayerFullscreen();
         installNetworkTracking();
         installClipboardHook();
         installHistoryTracking();
