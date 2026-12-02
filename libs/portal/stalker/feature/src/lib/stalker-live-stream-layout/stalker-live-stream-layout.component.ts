@@ -37,6 +37,7 @@ import {
     ChannelListItemComponent,
     ChannelListSkeletonComponent,
     EpgMappingDialogComponent,
+    openLivePlayerFullscreen,
     ResizableDirective,
 } from '@iptvnator/ui/components';
 import {
@@ -188,8 +189,7 @@ import { StalkerWorkspaceRouteSession } from '../stalker-workspace-route-session
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StalkerLiveStreamLayoutComponent
-    implements OnDestroy, FullscreenChannelPanelHost
-{
+    implements OnDestroy, FullscreenChannelPanelHost {
     readonly stalkerStore = inject(StalkerStore);
     private readonly parentalLock = inject(ParentalLockService);
     private readonly playlistService = inject(PlaylistsService);
@@ -209,6 +209,8 @@ export class StalkerLiveStreamLayoutComponent
     private readonly liveSidebarStateService = inject(
         LiveLayoutSidebarStateService
     );
+    private autoCategoryPlaylistId: string | null = null;
+    private autoChannelPlaylistId: string | null = null;
     private readonly logger = createLogger('StalkerLiveStream');
     private readonly languageTick = injectTranslationTick();
     /**
@@ -446,8 +448,8 @@ export class StalkerLiveStreamLayoutComponent
         const selectedId = this.selectedChannelId();
         const fallbackPrograms =
             fallback &&
-            selectedId &&
-            fallback.channelId === normalizeStalkerEntityId(selectedId)
+                selectedId &&
+                fallback.channelId === normalizeStalkerEntityId(selectedId)
                 ? fallback.programs
                 : [];
         return mergeEpgProgramLists(
@@ -491,9 +493,9 @@ export class StalkerLiveStreamLayoutComponent
             sourceType: 'stalker',
             epgChannelId: playlist?._id
                 ? buildStalkerEpgMappingKey(
-                      playlist._id,
-                      String(selectedItem.id)
-                  )
+                    playlist._id,
+                    String(selectedItem.id)
+                )
                 : undefined,
             currentProgram: program
                 ? toRecordingProgramSnapshot(program)
@@ -736,7 +738,7 @@ export class StalkerLiveStreamLayoutComponent
                         if (
                             requestId !== this.favoritesRequestId ||
                             playlistId !==
-                                this.stalkerStore.currentPlaylist()?._id
+                            this.stalkerStore.currentPlaylist()?._id
                         )
                             return;
                         this.favorites.clear();
@@ -747,7 +749,7 @@ export class StalkerLiveStreamLayoutComponent
                             if (
                                 reference &&
                                 reference.kind !==
-                                    (this.isRadioMode() ? 'radio' : 'live')
+                                (this.isRadioMode() ? 'radio' : 'live')
                             )
                                 return;
                             if (fav.id !== undefined) {
@@ -959,6 +961,70 @@ export class StalkerLiveStreamLayoutComponent
             });
         });
 
+        // Do not default Live TV to "All channels": auto-select the 1st category
+        // and preview-play its 1st channel on initial entry.
+        effect(() => {
+            if (this.stalkerStore.selectedContentType() !== 'itv') {
+                return;
+            }
+            const playlistId = this.stalkerStore.currentPlaylist()?._id ?? null;
+            if (!playlistId) {
+                return;
+            }
+            if (this.autoCategoryPlaylistId && this.autoCategoryPlaylistId !== playlistId) {
+                this.autoCategoryPlaylistId = null;
+            }
+            if (this.autoChannelPlaylistId && this.autoChannelPlaylistId !== playlistId) {
+                this.autoChannelPlaylistId = null;
+            }
+
+            const catId = this.stalkerStore.selectedCategoryId();
+            if (catId && catId !== 'all' && catId !== '*') {
+                this.autoCategoryPlaylistId = playlistId;
+            } else if (
+                this.autoCategoryPlaylistId !== playlistId &&
+                !catId &&
+                !this.searchTerm() &&
+                !this.stalkerStore.selectedItem() &&
+                !this.activePlayback()
+            ) {
+                const cats =
+                    typeof this.stalkerStore.getCategoryResource === 'function'
+                        ? this.stalkerStore.getCategoryResource()
+                        : undefined;
+                const firstCat = Array.isArray(cats)
+                    ? cats.find((c) => {
+                          const id = String(c?.category_id ?? c?.id ?? '').trim();
+                          return id !== '' && id !== 'all' && id !== '*';
+                      })
+                    : undefined;
+                if (firstCat) {
+                    const firstId = String(firstCat.category_id ?? firstCat.id);
+                    this.autoCategoryPlaylistId = playlistId;
+                    untracked(() =>
+                        this.stalkerStore.setSelectedCategory(firstId)
+                    );
+                    return;
+                }
+            }
+
+            if (
+                catId &&
+                catId !== 'all' &&
+                catId !== '*' &&
+                this.autoChannelPlaylistId !== playlistId &&
+                !this.searchTerm() &&
+                !this.stalkerStore.selectedItem() &&
+                !this.activePlayback()
+            ) {
+                const list = this.channels();
+                if (list.length > 0) {
+                    this.autoChannelPlaylistId = playlistId;
+                    untracked(() => void this.playChannel(list[0], true));
+                }
+            }
+        });
+
         const remoteControl = this.remoteControlBridge;
         if (remoteControl?.onChannelChange) {
             const unsubscribe = remoteControl.onChannelChange(
@@ -1021,6 +1087,17 @@ export class StalkerLiveStreamLayoutComponent
         startPlayback = !this.settingsStore.openStreamOnDoubleClick(),
         navigationContext?: Signal<string> | 'preserve'
     ) {
+        if (
+            startPlayback &&
+            !this.isRadioMode() &&
+            this.usesEmbeddedPlayer() &&
+            this.streamUrl() &&
+            this.isSelectedChannel(item) &&
+            !document.fullscreenElement &&
+            openLivePlayerFullscreen(this.hostElement.nativeElement)
+        ) {
+            return;
+        }
         const commitNavigation = this.navigation.prepare(
             item,
             navigationContext
@@ -1424,10 +1501,10 @@ export class StalkerLiveStreamLayoutComponent
         const selectedId = this.selectedChannelId();
         const selected = selectedId
             ? this.channels().find(
-                  (item) =>
-                      normalizeStalkerEntityId(item.id) ===
-                      normalizeStalkerEntityId(selectedId)
-              )
+                (item) =>
+                    normalizeStalkerEntityId(item.id) ===
+                    normalizeStalkerEntityId(selectedId)
+            )
             : null;
         await this.loadEpgForChannel(selected ?? channel);
         // Use the unfiltered list so an active search filter cannot drop
@@ -1561,9 +1638,9 @@ export class StalkerLiveStreamLayoutComponent
                 (hasMappingOverride
                     ? null
                     : this.findCurrentProgram(
-                          this.epgPreviewQueue.getCachedPrograms(channelId) ??
-                              []
-                      ));
+                        this.epgPreviewQueue.getCachedPrograms(channelId) ??
+                        []
+                    ));
 
             if (!currentProgram) {
                 if (!hasMappingOverride) {
@@ -1902,10 +1979,10 @@ export class StalkerLiveStreamLayoutComponent
 
     private handleRemoteControlCommand(command: {
         type:
-            | 'channel-select-number'
-            | 'volume-up'
-            | 'volume-down'
-            | 'volume-toggle-mute';
+        | 'channel-select-number'
+        | 'volume-up'
+        | 'volume-down'
+        | 'volume-toggle-mute';
         number?: number;
     }): void {
         if (command.type === 'channel-select-number')
@@ -1916,14 +1993,14 @@ export class StalkerLiveStreamLayoutComponent
         if (!term)
             return this.showItvAllItems()
                 ? this.itvFullChannelList().filter((item) =>
-                      matchesStalkerChannelTerm(item, this.searchTerm())
-                  )
+                    matchesStalkerChannelTerm(item, this.searchTerm())
+                )
                 : this.filteredChannels();
         const query = foldSearchText(term().trim());
         return query
             ? this.searchableChannels().filter((item) =>
-                  matchesStalkerChannelTerm(item, query)
-              )
+                matchesStalkerChannelTerm(item, query)
+            )
             : this.panelIdleSource();
     }
 

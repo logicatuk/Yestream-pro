@@ -63,11 +63,13 @@
             <!-- Empty State -->
             <Group id="emptyState" visible="true" translation="[0, 80]">
                 <Rectangle width="1100" height="400" color="#0F172A" />
-                <Label text="No Playlists Configured" font="font:MediumBoldSystemFont" color="#E2E8F0" translation="[40, 40]" />
+                <Rectangle width="104" height="104" color="#1E3A8A" translation="[40, 40]" />
+                <Poster uri="pkg:/images/yestream-bird-white.png" width="76" height="76" translation="[54, 54]" />
+                <Label text="No Playlists Configured" font="font:MediumBoldSystemFont" color="#E2E8F0" translation="[170, 52]" />
                 <Label text="Use the Quick Connect QR code on the left to upload an M3U URL or Xtream account from your phone."
-                       font="font:SmallSystemFont" color="#94A3B8" width="1020" wrap="true" translation="[40, 90]" />
+                       font="font:SmallSystemFont" color="#94A3B8" width="880" wrap="true" translation="[170, 102]" />
                 <Label text="Choose Add playlist to enter an M3U URL or Xtream account here. Or select 'Sync Cloud Playlists' after managing devices from the web portal."
-                       font="font:SmallSystemFont" color="#64748B" width="1020" wrap="true" translation="[40, 150]" />
+                       font="font:SmallSystemFont" color="#64748B" width="1020" wrap="true" translation="[40, 195]" />
             </Group>
         </Group>
     </children>

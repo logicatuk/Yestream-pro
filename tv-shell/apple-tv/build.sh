@@ -59,6 +59,9 @@ cp Resources/Info.plist "${APP_BUNDLE}/Info.plist"
 if [ -f Resources/logo.png ]; then
     cp Resources/logo.png "${APP_BUNDLE}/logo.png"
 fi
+if [ -f Resources/yestream-bird-white.png ]; then
+    cp Resources/yestream-bird-white.png "${APP_BUNDLE}/yestream-bird-white.png"
+fi
 
 echo "==> Signing app bundle..."
 codesign --force --deep --sign - "${APP_BUNDLE}"

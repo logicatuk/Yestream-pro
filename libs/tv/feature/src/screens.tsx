@@ -163,6 +163,13 @@ export function Home({
                         </>
                     ) : (
                         <>
+                            <div class="tv-empty-brand-badge" aria-hidden="true">
+                                <img
+                                    src="yestream-bird-white.png"
+                                    alt=""
+                                    class="tv-empty-brand-logo"
+                                />
+                            </div>
                             <h2>Your screen, your sources.</h2>
                             <button
                                 class="primary"

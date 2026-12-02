@@ -25,6 +25,26 @@ export class ControlsFullscreen {
     private readonly onFullscreenChange = () => {
         this.sync();
         this.onChange?.();
+        const video = this.video();
+        if (
+            video &&
+            video.paused &&
+            !video.ended &&
+            !Number.isFinite(video.duration) &&
+            video.readyState >= 2 &&
+            typeof requestAnimationFrame === 'function'
+        ) {
+            requestAnimationFrame(() => {
+                if (
+                    video.paused &&
+                    !video.ended &&
+                    !Number.isFinite(video.duration) &&
+                    video.readyState >= 2
+                ) {
+                    void video.play?.().catch(() => undefined);
+                }
+            });
+        }
     };
 
     private readonly onVideoFullscreenEvent = (event: Event) => {

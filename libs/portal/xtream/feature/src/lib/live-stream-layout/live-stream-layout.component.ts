@@ -33,6 +33,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import {
     MenuItemRadioCheckDirective,
     MenuItemRadioDirective,
+    openLivePlayerFullscreen,
     ResizableDirective,
 } from '@iptvnator/ui/components';
 import {
@@ -180,8 +181,7 @@ const LIVE_CHANNEL_SORT_STORAGE_KEY = 'xtream-live-channel-sort-mode';
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LiveStreamLayoutComponent
-    implements OnInit, OnDestroy, FullscreenChannelPanelHost
-{
+    implements OnInit, OnDestroy, FullscreenChannelPanelHost {
     private readonly destroyRef = inject(DestroyRef);
     private readonly hostElement = inject(ElementRef<HTMLElement>);
     private readonly route = inject(ActivatedRoute);
@@ -307,11 +307,11 @@ export class LiveStreamLayoutComponent
                 : undefined,
             currentProgram: program
                 ? toRecordingProgramSnapshot({
-                      title: program.title,
-                      description: program.description,
-                      start: program.start,
-                      stop: program.stop ?? program.end,
-                  })
+                    title: program.title,
+                    description: program.description,
+                    start: program.start,
+                    stop: program.stop ?? program.end,
+                })
                 : undefined,
         };
     });
@@ -495,6 +495,8 @@ export class LiveStreamLayoutComponent
     private readonly activeGuideItem = signal<XtreamLiveChannelItem | null>(
         null
     );
+    private autoCategoryPlaylistId: string | null = null;
+    private autoChannelPlaylistId: string | null = null;
     /**
      * Provider category id of the playing channel, for the parental lock.
      * `null`: nothing playing (or no category); `'unknown'`: Electron has
@@ -550,8 +552,8 @@ export class LiveStreamLayoutComponent
         this.usesSelectionForRemote()
             ? this.selectedLiveItem()
             : (this.externalGuide.confirmed()?.item ??
-              this.socketlessRemoteSource()?.channel ??
-              null)
+                this.socketlessRemoteSource()?.channel ??
+                null)
     );
     private readonly remoteAnchor = computed(() => {
         if (this.usesSelectionForRemote()) return null;
@@ -600,10 +602,10 @@ export class LiveStreamLayoutComponent
                 : undefined,
             panel:
                 copy &&
-                selected &&
-                sameXtreamChannelCopy(copy, selected) &&
-                scheduleKey(copy) === scheduleKey(selected) &&
-                !this.isLoadingEpg()
+                    selected &&
+                    sameXtreamChannelCopy(copy, selected) &&
+                    scheduleKey(copy) === scheduleKey(selected) &&
+                    !this.isLoadingEpg()
                     ? this.epgItems()
                     : undefined,
         };
@@ -644,7 +646,7 @@ export class LiveStreamLayoutComponent
                 this.unverifiedRemoteSource() ??
                 (!this.externalGuide.confirmed()
                     ? (this.externalGuide.stoppedTuningSource() ??
-                      this.externalGuide.remoteTuningSource())
+                        this.externalGuide.remoteTuningSource())
                     : undefined);
             if (!source?.channel) return;
             const { channel, queue } = source;
@@ -661,12 +663,12 @@ export class LiveStreamLayoutComponent
                 this.usesEmbeddedPlayer()
                     ? !!this.activeStreamUrl()
                     : typeof window.electron?.closeExternalPlayerSession ===
-                          'function' &&
-                      (!!this.externalGuide.confirmed() ||
-                          !!this.externalGuide.unverifiedPlayback() ||
-                          (this.guide.isOpen() &&
-                              (this.externalGuide.launching() ||
-                                  !!this.externalGuide.stoppedTuningSource())))
+                    'function' &&
+                    (!!this.externalGuide.confirmed() ||
+                        !!this.externalGuide.unverifiedPlayback() ||
+                        (this.guide.isOpen() &&
+                            (this.externalGuide.launching() ||
+                                !!this.externalGuide.stoppedTuningSource())))
             )
         );
         this.tuneRequests.bindGuide(this.guideSource, {
@@ -862,8 +864,8 @@ export class LiveStreamLayoutComponent
                     ? this.usesSelectionForRemote()
                         ? (this.activeCatchupProgram() ?? this.currentEpgItem())
                         : this.externalGuide.confirmed()
-                          ? this.guideNowPlayingProgram()
-                          : null
+                            ? this.guideNowPlayingProgram()
+                            : null
                     : null;
 
             if (
@@ -897,6 +899,64 @@ export class LiveStreamLayoutComponent
                 epgEnd: this.getProgramStop(activeProgram),
                 supportsVolume: false,
             });
+        });
+
+        // Do not default Live TV to "All Items": auto-select the 1st category
+        // and preview-play its 1st channel on initial entry.
+        effect(() => {
+            if (this.xtreamStore.selectedContentType() !== 'live') {
+                return;
+            }
+            const playlistId = this.xtreamStore.currentPlaylist()?.id ?? null;
+            if (!playlistId) {
+                return;
+            }
+            if (this.autoCategoryPlaylistId && this.autoCategoryPlaylistId !== playlistId) {
+                this.autoCategoryPlaylistId = null;
+            }
+            if (this.autoChannelPlaylistId && this.autoChannelPlaylistId !== playlistId) {
+                this.autoChannelPlaylistId = null;
+            }
+
+            const categoryId = this.selectedCategoryId();
+            if (categoryId !== null) {
+                this.autoCategoryPlaylistId = playlistId;
+            } else if (
+                this.autoCategoryPlaylistId !== playlistId &&
+                !this.workspaceSearchTerm() &&
+                !this.pendingAutoOpenLiveItemId() &&
+                !this.activeLiveItemId() &&
+                !this.activePlayback()
+            ) {
+                const cats = this.categories();
+                if (Array.isArray(cats) && cats.length > 0) {
+                    const firstId = Number(cats[0].category_id ?? cats[0].id);
+                    if (Number.isFinite(firstId)) {
+                        this.autoCategoryPlaylistId = playlistId;
+                        untracked(() =>
+                            this.xtreamStore.setSelectedCategory(firstId)
+                        );
+                        return;
+                    }
+                }
+            }
+
+            if (
+                categoryId !== null &&
+                this.autoChannelPlaylistId !== playlistId &&
+                !this.workspaceSearchTerm() &&
+                !this.pendingAutoOpenLiveItemId() &&
+                !this.selectedLiveItem() &&
+                !this.activeLiveItemId() &&
+                !this.activePlayback()
+            ) {
+                const channels =
+                    this.xtreamStore.selectItemsFromSelectedCategory() as XtreamLiveChannelItem[];
+                if (Array.isArray(channels) && channels.length > 0) {
+                    this.autoChannelPlaylistId = playlistId;
+                    untracked(() => this.playLive(channels[0], true));
+                }
+            }
         });
     }
 
@@ -935,6 +995,20 @@ export class LiveStreamLayoutComponent
         remote = false,
         onConfirmed?: () => void
     ): void {
+        if (
+            startPlayback &&
+            !remote &&
+            !this.activeCatchupProgram() &&
+            this.usesEmbeddedPlayer() &&
+            this.activeLiveItemId() === item.xtream_id &&
+            this.activeStreamUrl() &&
+            this.inlinePlayer()?.hasStartedPlayback() &&
+            !document.fullscreenElement
+        ) {
+            if (openLivePlayerFullscreen(this.hostElement.nativeElement)) {
+                return;
+            }
+        }
         const request = this.tuneRequests.begin();
         const { owner } = request;
         if (
@@ -993,10 +1067,10 @@ export class LiveStreamLayoutComponent
         const streamUrl = keepPanel
             ? this.xtreamStore.constructStreamUrl(item, undefined, false)
             : this.guide.isOpen()
-              ? this.xtreamStore.constructStreamUrl(item, (signal) =>
+                ? this.xtreamStore.constructStreamUrl(item, (signal) =>
                     this.readGuideSchedule(item, signal)
                 )
-              : this.xtreamStore.constructStreamUrl(item);
+                : this.xtreamStore.constructStreamUrl(item);
         const tracksExternalPlayback =
             !this.usesEmbeddedPlayer() && this.externalGuide.hasSessionUpdates;
         const captureOnSelection = this.usesSelectionForRemote();
@@ -1022,9 +1096,9 @@ export class LiveStreamLayoutComponent
             streamUrl,
             liveAutoTsUrl: playlist
                 ? this.xtreamUrlService.constructAutoLiveTsUrl(
-                      playlist,
-                      item.xtream_id
-                  )
+                    playlist,
+                    item.xtream_id
+                )
                 : undefined,
             userAgent: playlist?.userAgent,
             referer: playlist?.referrer,
@@ -1048,9 +1122,9 @@ export class LiveStreamLayoutComponent
         }
         const launchId =
             tracksExternalPlayback &&
-            this.externalGuide.owner() &&
-            streamUrl &&
-            startPlayback
+                this.externalGuide.owner() &&
+                streamUrl &&
+                startPlayback
                 ? crypto.randomUUID()
                 : undefined;
         if (startPlayback && streamUrl) {
@@ -1101,8 +1175,8 @@ export class LiveStreamLayoutComponent
         this.tuneRequests.confirmInlineWhenReady(
             callback,
             !!player &&
-                player.playback() === this.activePlayback() &&
-                player.hasStartedPlayback()
+            player.playback() === this.activePlayback() &&
+            player.hasStartedPlayback()
         );
     }
 
@@ -1248,8 +1322,8 @@ export class LiveStreamLayoutComponent
         const archive = socketless
             ? socketless.archive
             : selectionBased
-              ? this.activeCatchupProgram()
-              : this.guideArchiveProgram();
+                ? this.activeCatchupProgram()
+                : this.guideArchiveProgram();
         if (!nextItem) return;
         if (nextItem.xtream_id === activeItem.xtream_id) {
             if (tuning) return;
@@ -1272,10 +1346,10 @@ export class LiveStreamLayoutComponent
 
     private handleRemoteControlCommand(command: {
         type:
-            | 'channel-select-number'
-            | 'volume-up'
-            | 'volume-down'
-            | 'volume-toggle-mute';
+        | 'channel-select-number'
+        | 'volume-up'
+        | 'volume-down'
+        | 'volume-toggle-mute';
         number?: number;
     }): void {
         if (command.type !== 'channel-select-number' || !command.number) {
@@ -1459,9 +1533,9 @@ export class LiveStreamLayoutComponent
         const queue = this.channelNavigation.queueFor(
             item,
             displayedChannels ??
-                (fromPreview
-                    ? preview.queue
-                    : this.channelNavigation.displayedChannels()),
+            (fromPreview
+                ? preview.queue
+                : this.channelNavigation.displayedChannels()),
             displayedChannels || fromPreview ? 'replace' : 'on-channel-change'
         );
         const category = this.readLiveProviderCategoryId(item);

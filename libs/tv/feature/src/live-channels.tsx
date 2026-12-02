@@ -1,5 +1,4 @@
 import { tr } from '@iptvnator/tv/ui';
-import { useRef } from 'preact/hooks';
 import {
     ChannelLogo,
     Empty,
@@ -20,10 +19,6 @@ export function LiveChannels({
     browse: ReturnType<typeof useLiveBrowse>;
 }) {
     const categories = pane ? pane === 'categories' : browse.categoriesOpen;
-    const lastClickRef = useRef<{ id: string; time: number }>({
-        id: '',
-        time: 0,
-    });
     const pinned =
         tv.playing &&
         tv.route.category === tv.playingCategory &&
@@ -101,24 +96,13 @@ export function LiveChannels({
                                 data-focus={item.id}
                                 aria-pressed={tv.selected?.id === item.id}
                                 onFocus={() => tv.setSelected(item)}
-                                onBlur={() => {
-                                    lastClickRef.current.id = '';
-                                }}
                                 onKeyDown={(event) => {
                                     if (event.key === 'Enter' && event.repeat)
                                         event.preventDefault();
                                 }}
                                 onClick={() => {
-                                    const now = Date.now();
-                                    const secondPress =
-                                        lastClickRef.current.id === item.id &&
-                                        now - lastClickRef.current.time < 650;
-                                    lastClickRef.current = {
-                                        id: secondPress ? '' : item.id,
-                                        time: now,
-                                    };
                                     tv.setSelected(item);
-                                    if (secondPress) {
+                                    if (tv.playing?.id === item.id) {
                                         tv.setFullscreen(true);
                                         restoreFocus('player-toggle');
                                     } else {

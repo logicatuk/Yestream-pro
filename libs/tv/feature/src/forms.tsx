@@ -234,6 +234,13 @@ export function Sources({ tv }: { tv: TvModel }) {
                     <div class="playlists-list">
                         {tv.data.sources.length === 0 ? (
                             <div class="empty-playlists-box">
+                                <div class="tv-empty-brand-badge" aria-hidden="true">
+                                    <img
+                                        src="yestream-bird-white.png"
+                                        alt=""
+                                        class="tv-empty-brand-logo"
+                                    />
+                                </div>
                                 <p>No playlists connected yet.</p>
                                 <p class="muted">
                                     Add one manually with the button above or scan the

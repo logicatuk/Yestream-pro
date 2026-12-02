@@ -358,9 +358,19 @@ public class MainActivity extends Activity {
                 customView = view;
                 customViewCallback = callback;
                 root.addView(view, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                // Hide the WebView (View.GONE) so Chromium detaches WebView's 0.75 TV viewport scale
+                // and lets the fullscreen view own 100% of the physical TV display without double-compositing.
                 webView.setVisibility(View.GONE);
                 view.setFocusable(true);
+                view.requestLayout();
                 view.requestFocus();
+                Runnable syncFullscreenVideo = () -> {
+                    if (customView != view || webView == null) return;
+                    view.requestLayout();
+                    js("(function(){window.dispatchEvent(new Event('resize'));var fs=document.fullscreenElement||document.webkitFullscreenElement;var v=(fs&&fs.querySelector('video'))||document.querySelector('video');if(v&&v.paused&&!v.ended&&!Number.isFinite(v.duration)&&v.readyState>=2){var p=v.play();if(p&&p.catch)p.catch(function(){});}})()");
+                };
+                view.postDelayed(syncFullscreenVideo, 80);
+                view.postDelayed(syncFullscreenVideo, 240);
             }
 
             @Override
@@ -683,8 +693,16 @@ public class MainActivity extends Activity {
         if (customView == null) return;
         root.removeView(customView);
         customView = null;
-        webView.setVisibility(View.VISIBLE);
-        webView.requestFocus(View.FOCUS_DOWN);
+        if (webView != null) {
+            webView.setVisibility(View.VISIBLE);
+            webView.requestLayout();
+            webView.requestFocus(View.FOCUS_DOWN);
+            webView.postDelayed(() -> {
+                if (customView == null && webView != null) {
+                    js("(function(){window.dispatchEvent(new Event('resize'));var v=document.querySelector('video');if(v&&v.paused&&!v.ended&&!Number.isFinite(v.duration)&&v.readyState>=2){var p=v.play();if(p&&p.catch)p.catch(function(){});}})()");
+                }
+            }, 100);
+        }
         if (customViewCallback != null) customViewCallback.onCustomViewHidden();
         customViewCallback = null;
     }

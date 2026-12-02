@@ -737,6 +737,7 @@ export class VideoPlayerComponent
     private statusSubscription?: Subscription;
     private lastKnownVolume = 1;
     private lastRecordedRecentKey = '';
+    private autoPlayedM3uPlaylistId: string | null = null;
     private lastExternalSessionStateKey = this.getExternalSessionStateKey(
         this.externalPlayback.activeSession()
     );
@@ -991,6 +992,47 @@ export class VideoPlayerComponent
                     muted: this.volume() === 0,
                 });
             });
+        });
+
+        // Do not leave M3U Groups Live view empty on initial entry: auto-select and
+        // preview-play the 1st channel of the auto-selected 1st group.
+        effect(() => {
+            if (this.activeView() !== 'groups') {
+                return;
+            }
+            const playlistId = this.activePlaylistId();
+            const group = this.selectedSidebarGroup();
+            const channels = this.channels();
+            if (!playlistId || !group || channels.length === 0) {
+                return;
+            }
+            if (this.autoPlayedM3uPlaylistId === playlistId) {
+                return;
+            }
+            if (
+                this.activeChannel() ||
+                this.activatedRoute.snapshot.queryParamMap.get('channel')
+            ) {
+                this.autoPlayedM3uPlaylistId = playlistId;
+                return;
+            }
+            const firstChannel =
+                channels.find(
+                    (ch) =>
+                        (ch.group?.title?.trim() || 'Uncategorized') === group
+                ) ?? channels.find((ch) => (ch.group?.title ?? '') === group);
+            if (!firstChannel || this.opensMovieDetail(firstChannel)) {
+                return;
+            }
+            this.autoPlayedM3uPlaylistId = playlistId;
+            untracked(() =>
+                this.store.dispatch(
+                    ChannelActions.setActiveChannel({
+                        channel: firstChannel,
+                        startPlayback: true,
+                    })
+                )
+            );
         });
     }
 

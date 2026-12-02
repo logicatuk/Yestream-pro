@@ -295,22 +295,34 @@ describe('ChannelListItemComponent', () => {
         expect(activated).toHaveBeenCalledTimes(1);
     });
 
-    it('expands the preview once for two keyboard activations on the same row', () => {
+    it('selects/plays on first click or OK and expands fullscreen on re-selecting the selected row without restarting', () => {
         const row = fixture.nativeElement as HTMLElement;
         const layout = document.createElement('app-video-player');
         const player = document.createElement('app-web-player-view');
         player.requestFullscreen = jest.fn().mockResolvedValue(undefined);
         layout.append(row, player);
         const playback = jest.fn();
+        const clicked = jest.fn();
         fixture.componentInstance.keyboardActivated.subscribe(playback);
-        const press = () => fixture.componentInstance.onClick({ detail: 0 } as MouseEvent);
-        press();
-        fixture.componentInstance.clearKeyboardActivation();
-        press();
+        fixture.componentInstance.clicked.subscribe(clicked);
+
+        // Unselected: 1st click / OK triggers preview selection/playback
+        fixture.componentInstance.onClick({ detail: 0 } as MouseEvent);
         expect(player.requestFullscreen).not.toHaveBeenCalled();
-        press();
+        expect(playback).toHaveBeenCalledTimes(1);
+
+        // Already selected: OK or click again (even after delay/blur) opens fullscreen without restarting
+        fixture.componentRef.setInput('selected', true);
+        fixture.detectChanges();
+        fixture.componentInstance.clearKeyboardActivation();
+
+        fixture.componentInstance.onClick({ detail: 0 } as MouseEvent);
         expect(player.requestFullscreen).toHaveBeenCalledTimes(1);
-        expect(playback).toHaveBeenCalledTimes(2);
+        expect(playback).toHaveBeenCalledTimes(1);
+
+        fixture.componentInstance.onClick({ detail: 1 } as MouseEvent);
+        expect(player.requestFullscreen).toHaveBeenCalledTimes(2);
+        expect(clicked).not.toHaveBeenCalled();
     });
 
     it('emits a context menu request on right click when details are enabled', () => {

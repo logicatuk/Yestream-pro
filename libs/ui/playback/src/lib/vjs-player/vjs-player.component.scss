@@ -11,7 +11,8 @@
     overflow: hidden;
 }
 
-.video-js {
+.video-js,
+[data-vjs-player] {
     position: relative !important;
     width: 100% !important;
     height: 100% !important;

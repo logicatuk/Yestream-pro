@@ -218,9 +218,26 @@
 
 @media (min-width: 681px) and (max-width: 1024px) and (max-height: 520px) {
     .welcome-sources {
-        grid-template-columns: minmax(0, 3fr) minmax(220px, 2fr);
-        padding: 10px;
-        gap: 10px;
+        grid-template-columns: minmax(0, 3fr) minmax(240px, 2fr);
+        align-items: center;
+        align-content: center;
+        padding: 8px 14px;
+        gap: 12px;
+        overflow-y: hidden;
+    }
+
+    .welcome-sources .welcome-sources__header {
+        margin-bottom: 8px;
+    }
+
+    .welcome-sources .welcome-sources__title {
+        font-size: 1.25rem;
+        margin: 0;
+    }
+
+    .welcome-sources .source-card {
+        padding: 12px 14px;
+        gap: 8px;
     }
 
     .welcome-sources .welcome-sources__grid {

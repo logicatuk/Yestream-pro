@@ -163,9 +163,38 @@ public struct PlaylistsView: View {
                 if appState.playlists.isEmpty {
                     VStack(spacing: 24) {
                         Spacer()
-                        Image(systemName: "tv.and.mediabox")
-                            .font(.system(size: 64))
-                            .foregroundColor(.secondary.opacity(0.7))
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                                .fill(
+                                    LinearGradient(
+                                        colors: [
+                                            Color(red: 0.14, green: 0.34, blue: 0.68),
+                                            Color(red: 0.08, green: 0.18, blue: 0.38)
+                                        ],
+                                        startPoint: .topLeading,
+                                        endPoint: .bottomTrailing
+                                    )
+                                )
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 24, style: .continuous)
+                                        .stroke(Color.white.opacity(0.18), lineWidth: 1)
+                                )
+                                .frame(width: 112, height: 112)
+                                .shadow(color: Color.blue.opacity(0.32), radius: 18, y: 6)
+
+                            if let birdImg = UIImage(named: "yestream-bird-white")
+                                ?? Bundle.main.path(forResource: "yestream-bird-white", ofType: "png").flatMap({ UIImage(contentsOfFile: $0) })
+                                ?? UIImage(contentsOfFile: Bundle.main.bundlePath + "/yestream-bird-white.png") {
+                                Image(uiImage: birdImg)
+                                    .resizable()
+                                    .scaledToFit()
+                                    .frame(width: 82, height: 82)
+                            } else {
+                                Image(systemName: "tv.and.mediabox")
+                                    .font(.system(size: 56))
+                                    .foregroundColor(.white)
+                            }
+                        }
 
                         VStack(spacing: 8) {
                             Text("No Playlists Added Yet")

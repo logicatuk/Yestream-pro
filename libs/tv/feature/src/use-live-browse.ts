@@ -22,6 +22,8 @@ export function useLiveBrowse(tv: TvModel) {
     const returning = useRef(false);
     const channel = useRef({ key: '', scroll: 0 });
     const pending = useRef<string | null>(null);
+    const manualCategory = useRef<string | null>(null);
+    const autoPlayed = useRef(false);
     const [channelScroll, setChannelScroll] = useState<number | undefined>(0);
     function remember() {
         channel.current = {
@@ -53,15 +55,73 @@ export function useLiveBrowse(tv: TvModel) {
             setChannelScroll(0);
             pending.current = null;
             returning.current = false;
+            manualCategory.current = null;
+            autoPlayed.current = false;
             if (changed && tv.route.view === 'live') {
                 tv.setRoute({ ...tv.route, category: '', query: '', page: 0 });
-                if (focusKey() !== 'source-picker')
-                    restoreFocus(categoryKey(''));
             }
         }
     }, [tv.data.activeId, tv.route.view]);
+    // Do not default to "All channels" on Live entry: auto-select the 1st category
+    // and preview-play its 1st channel once available.
+    useLayoutEffect(() => {
+        if (tv.route.view !== 'live' || !tv.ready) return;
+        if (
+            manualCategory.current === null &&
+            !tv.route.category &&
+            !tv.playing &&
+            !tv.selected &&
+            tv.catalog.categories.length > 0
+        ) {
+            const firstCategory = tv.catalog.categories[0].id;
+            manualCategory.current = firstCategory;
+            pending.current = '';
+            setChannelScroll(0);
+            setCategoriesOpen(false);
+            tv.setRoute({
+                ...tv.route,
+                category: firstCategory,
+                query: '',
+                page: 0,
+            });
+        }
+    }, [
+        tv.route.view,
+        tv.route.category,
+        tv.ready,
+        tv.catalog.categories,
+        tv.playing,
+        tv.selected,
+    ]);
+    useEffect(() => {
+        if (
+            tv.route.view !== 'live' ||
+            !tv.ready ||
+            categoriesOpen ||
+            autoPlayed.current ||
+            tv.fullscreen ||
+            tv.playing ||
+            tv.selected
+        )
+            return;
+        const firstChannel = tv.catalog.items[0];
+        if (!firstChannel) return;
+        autoPlayed.current = true;
+        tv.setSelected(firstChannel);
+        void tv.play(firstChannel, tv.route.category);
+    }, [
+        tv.route.view,
+        tv.route.category,
+        tv.ready,
+        categoriesOpen,
+        tv.fullscreen,
+        tv.playing,
+        tv.selected,
+        tv.catalog.items,
+    ]);
     function choose(id: string) {
         categoryScroll.current = document.querySelector('.category-pane .channels')?.scrollTop ?? 0;
+        manualCategory.current = id;
         const same = id === tv.route.category;
         pending.current = same ? channel.current.key : '';
         setChannelScroll(same ? channel.current.scroll : 0);

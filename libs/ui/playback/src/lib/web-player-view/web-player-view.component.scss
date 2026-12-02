@@ -10,7 +10,10 @@
 
 // The host owns DOM fullscreen (see `fullscreenSurface` in the component),
 // so the letterbox around a remounted player must be black, not app surface.
-.web-player-view:fullscreen {
+.web-player-view:fullscreen,
+.web-player-view:-webkit-full-screen {
+    width: 100% !important;
+    height: 100% !important;
     background: #000;
 }
 

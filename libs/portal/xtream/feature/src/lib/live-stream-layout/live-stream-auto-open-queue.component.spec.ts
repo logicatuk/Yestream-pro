@@ -157,6 +157,12 @@ describe('Xtream live auto-open playback queue', () => {
         component = fixture.componentInstance;
         fixture.detectChanges();
         component.setLiveChannelSortMode('name-asc');
+        // Opening Live auto-selects & preview-plays the 1st channel; clear initial
+        // mount spy calls so each test isolates its subsequent handoff behavior.
+        store.constructStreamUrl.mockClear();
+        store.setSelectedCategory.mockClear();
+        store.setSelectedItem.mockClear();
+        selectedItem.set(null);
     });
 
     afterEach(() => {

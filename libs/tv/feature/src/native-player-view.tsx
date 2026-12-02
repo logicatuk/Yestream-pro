@@ -115,6 +115,21 @@ export function NativePlayerView({
         controls.reveal,
         seriesDetails.busy
     );
+    // Returning from fullscreen (Back -> preview) or entering fullscreen can trigger a
+    // surface re-layout on Fire TV / Vega / WebKit that leaves a live <video> paused.
+    useEffect(() => {
+        const el = video.current;
+        if (
+            !tv.fullscreen &&
+            tv.playing?.kind === 'live' &&
+            el &&
+            el.paused &&
+            !el.ended &&
+            el.readyState >= 2
+        ) {
+            void el.play().catch(() => undefined);
+        }
+    }, [tv.fullscreen, tv.playing?.id]);
     useLayoutEffect(() => {
         if (!element?.ended || !vod.next || !tv.fullscreen) return;
         let owns = true;

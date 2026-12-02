@@ -10,8 +10,8 @@ describe('buildPortalRailLinks', () => {
         });
 
         expect(links.primary.map((link) => link.section)).toEqual([
-            'vod',
             'live',
+            'vod',
             'series',
         ]);
         expect(links.secondary.map((link) => link.section)).toEqual([
@@ -20,7 +20,8 @@ describe('buildPortalRailLinks', () => {
             'downloads',
         ]);
 
-        expect(links.primary[0]?.tooltip).toBe('Movies (this playlist)');
+        expect(links.primary[0]?.tooltip).toBe('Live TV (this playlist)');
+        expect(links.primary[1]?.tooltip).toBe('Movies (this playlist)');
         expect(links.secondary[2]?.tooltip).toBe('Downloads (this playlist)');
     });
 
@@ -33,8 +34,8 @@ describe('buildPortalRailLinks', () => {
         });
 
         expect(links.primary.map((link) => link.section)).toEqual([
-            'vod',
             'live',
+            'vod',
             'series',
         ]);
         expect(links.secondary.map((link) => link.section)).toEqual([
@@ -55,15 +56,16 @@ describe('buildPortalRailLinks', () => {
         });
 
         expect(links.primary.map((link) => link.section)).toEqual([
-            'vod',
             'itv',
-            'radio',
+            'vod',
             'series',
+            'radio',
         ]);
         expect(links.secondary.map((link) => link.section)).toEqual(['search']);
 
-        expect(links.primary[1]?.tooltip).toBe('Live TV (this playlist)');
-        expect(links.primary[2]?.tooltip).toBe('Radio (this playlist)');
+        expect(links.primary[0]?.tooltip).toBe('Live TV (this playlist)');
+        expect(links.primary[1]?.tooltip).toBe('Movies (this playlist)');
+        expect(links.primary[3]?.tooltip).toBe('Radio (this playlist)');
         expect(links.secondary[0]?.tooltip).toBe('Search (this playlist)');
         expect(
             links.secondary.some((link) => link.section === 'downloads')
@@ -80,18 +82,18 @@ describe('buildPortalRailLinks', () => {
 
         expect(links.primary).toEqual([
             {
-                icon: 'tv',
-                tooltip: 'All channels (this playlist)',
-                path: ['/workspace', 'playlists', 'm3u-1', 'all'],
-                exact: true,
-                section: 'all',
-            },
-            {
                 icon: 'folder',
                 tooltip: 'Groups (this playlist)',
                 path: ['/workspace', 'playlists', 'm3u-1', 'groups'],
                 exact: true,
                 section: 'groups',
+            },
+            {
+                icon: 'tv',
+                tooltip: 'All channels (this playlist)',
+                path: ['/workspace', 'playlists', 'm3u-1', 'all'],
+                exact: true,
+                section: 'all',
             },
         ]);
         expect(links.secondary).toEqual([]);

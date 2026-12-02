@@ -152,13 +152,19 @@ function TvWorkspace({
     const playlist = usePlayerPlaylist(tv, browse);
     useEffect(() => {
         const position = () => {
+            const frame = document.querySelector<HTMLElement>('.native-player');
+            if (!frame) return;
+            if (tv.fullscreen) {
+                frame.style.removeProperty('left');
+                frame.style.removeProperty('top');
+                frame.style.removeProperty('width');
+                frame.style.removeProperty('height');
+                return;
+            }
             const rect = document
                 .querySelector('.preview-placeholder')
                 ?.getBoundingClientRect();
-            const frame = document.querySelector<HTMLElement>(
-                '.native-player.preview'
-            );
-            if (rect && frame)
+            if (rect && rect.width > 0 && rect.height > 0)
                 Object.assign(frame.style, {
                     left: `${rect.left}px`,
                     top: `${rect.top}px`,
@@ -167,9 +173,18 @@ function TvWorkspace({
                 });
         };
         position();
+        const raf = requestAnimationFrame(position);
+        const placeholder = document.querySelector('.preview-placeholder');
+        const observer =
+            typeof ResizeObserver === 'function' && placeholder
+                ? new ResizeObserver(position)
+                : null;
+        if (observer && placeholder) observer.observe(placeholder);
         window.addEventListener('resize', position);
         document.addEventListener('scroll', position, true);
         return () => {
+            cancelAnimationFrame(raf);
+            observer?.disconnect();
             window.removeEventListener('resize', position);
             document.removeEventListener('scroll', position, true);
         };

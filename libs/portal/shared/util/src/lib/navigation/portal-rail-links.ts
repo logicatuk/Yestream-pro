@@ -48,16 +48,16 @@ export function buildPortalRailLinks(
 
         primary.push(
             {
-                icon: 'movie',
-                tooltip: 'Movies (this playlist)',
-                path: [...root, 'vod'],
-                section: 'vod',
-            },
-            {
                 icon: 'live_tv',
                 tooltip: 'Live TV (this playlist)',
                 path: [...root, 'live'],
                 section: 'live',
+            },
+            {
+                icon: 'movie',
+                tooltip: 'Movies (this playlist)',
+                path: [...root, 'vod'],
+                section: 'vod',
             },
             {
                 icon: 'tv',
@@ -97,28 +97,28 @@ export function buildPortalRailLinks(
     if (provider === 'stalker') {
         const primary: PortalRailLink[] = [
             {
-                icon: 'movie',
-                tooltip: 'Movies (this playlist)',
-                path: [...root, 'vod'],
-                section: 'vod',
-            },
-            {
                 icon: 'live_tv',
                 tooltip: 'Live TV (this playlist)',
                 path: [...root, 'itv'],
                 section: 'itv',
             },
             {
-                icon: 'radio',
-                tooltip: 'Radio (this playlist)',
-                path: [...root, 'radio'],
-                section: 'radio',
+                icon: 'movie',
+                tooltip: 'Movies (this playlist)',
+                path: [...root, 'vod'],
+                section: 'vod',
             },
             {
                 icon: 'tv',
                 tooltip: 'Series (this playlist)',
                 path: [...root, 'series'],
                 section: 'series',
+            },
+            {
+                icon: 'radio',
+                tooltip: 'Radio (this playlist)',
+                path: [...root, 'radio'],
+                section: 'radio',
             },
         ];
 
@@ -146,18 +146,18 @@ export function buildPortalRailLinks(
     if (provider === 'playlists') {
         const primary: PortalRailLink[] = [
             {
-                icon: 'tv',
-                tooltip: 'All channels (this playlist)',
-                path: [...root, 'all'],
-                exact: true,
-                section: 'all',
-            },
-            {
                 icon: 'folder',
                 tooltip: 'Groups (this playlist)',
                 path: [...root, 'groups'],
                 exact: true,
                 section: 'groups',
+            },
+            {
+                icon: 'tv',
+                tooltip: 'All channels (this playlist)',
+                path: [...root, 'all'],
+                exact: true,
+                section: 'all',
             },
         ];
 

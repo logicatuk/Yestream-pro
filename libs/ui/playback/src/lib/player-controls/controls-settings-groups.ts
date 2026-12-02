@@ -28,12 +28,12 @@ export function getSettingsGroupAvailability(
 ): SettingsGroupAvailability {
     return {
         audio: capabilities.audioTracks && state.audioTracks.length > 1,
-        // External subtitle loading keeps the group reachable with an empty
-        // track list — the "Load subtitle file…" action is how the first
-        // track appears.
+        // Hide subtitles on Live streams; keep VOD/series subtitle controls
+        // (including external file loading when supported).
         subtitles:
-            (capabilities.subtitles && state.subtitleTracks.length > 0) ||
-            capabilities.externalSubtitles,
+            !state.isLive &&
+            ((capabilities.subtitles && state.subtitleTracks.length > 0) ||
+                capabilities.externalSubtitles),
         quality: capabilities.qualityLevels && state.qualityLevels.length > 1,
         speed: capabilities.playbackSpeed,
         aspect: capabilities.aspectRatio,

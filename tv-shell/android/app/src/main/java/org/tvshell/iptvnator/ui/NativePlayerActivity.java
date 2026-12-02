@@ -134,6 +134,7 @@ public final class NativePlayerActivity extends Activity {
             (PlayerView.ControllerVisibilityListener) muteButton::setVisibility);
         view.setShowRewindButton(!live);
         view.setShowFastForwardButton(!live);
+        view.setShowSubtitleButton(!live);
         view.requestFocus();
     }
 

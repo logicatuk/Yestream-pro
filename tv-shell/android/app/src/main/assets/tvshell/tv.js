@@ -103,7 +103,13 @@
         // A card, a category entry or a rail link animates its box-shadow for 180-200 ms when the
         // ring lands on it or leaves it: a style and paint pass per frame for two elements after
         // every press, on a device with no hover to need it.
-        'body.tv-shell mat-card,body.tv-shell .nav-item,body.tv-shell .portal-rail-link{transition:none!important}' +
+        'body.tv-shell mat-card,body.tv-shell .nav-item,body.tv-shell .portal-rail-link,' +
+        'body.tv-shell .channel-list-item,body.tv-shell .category-item,body.tv-shell button,body.tv-shell a{transition:none!important}' +
+        // Real-time backdrop-filter blur over playing video stalls weak TV GPUs on every frame.
+        'body.tv-shell .player-controls__chrome,body.tv-shell .player-controls__bar,body.tv-shell .player-controls__popover,' +
+        'body.tv-shell app-player-settings-panel,body.tv-shell app-player-up-next-card,body.tv-shell .feature-card,' +
+        'body.tv-shell .welcome-dashboard__illustration{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}' +
+        'body.tv-shell .welcome-dashboard::before{animation:none!important}' +
         // The LIVE dot's endless pulse restyles the page on every frame while a channel plays.
         'body.tv-shell .player-controls__live-dot{animation:none!important}' +
         // The "select a channel" placeholder bobs its icon forever: 60 compositor frames a second on
@@ -473,10 +479,14 @@
         }
         lastRect = rectOf(el);
         movePainted = false;
+        var paintGuard = setTimeout(function () {
+            movePainted = true;
+        }, 75);
         requestAnimationFrame(function () {
             // This frame draws the move and fires the scroll event; the list renders the rows it
             // uncovered in the change-detection pass scheduled from it (a timer, queued before this one).
             setTimeout(function () {
+                clearTimeout(paintGuard);
                 movePainted = true;
             }, 0);
         });
@@ -1619,6 +1629,7 @@
         // When the focused element disappears (virtual scroll recycling, route
         // change), re-establish focus near the previous position.
         var observer = new MutationObserver(function () {
+            if (refocusTimer) return;
             var active = document.activeElement;
             if (!active || active === document.body) scheduleRefocus();
         });

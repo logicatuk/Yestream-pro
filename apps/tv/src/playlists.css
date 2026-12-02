@@ -232,8 +232,37 @@
     background: rgba(15, 23, 42, 0.6);
     border: 2px dashed rgba(255, 255, 255, 0.15);
     border-radius: 16px;
-    padding: 48px;
+    padding: 40px 48px;
     text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.tv-empty-brand-badge {
+    width: 96px;
+    height: 96px;
+    border-radius: 22px;
+    padding: 14px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 18px;
+    background: linear-gradient(
+        145deg,
+        color-mix(in srgb, var(--tv-accent) 42%, var(--tv-surface)),
+        color-mix(in srgb, var(--tv-accent) 18%, var(--tv-bg))
+    );
+    border: 1px solid color-mix(in srgb, var(--tv-accent) 42%, transparent);
+    box-shadow: 0 10px 26px color-mix(in srgb, var(--tv-accent) 22%, rgba(0, 0, 0, 0.45));
+}
+
+.tv-empty-brand-logo {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
 }
 
 .empty-playlists-box p {

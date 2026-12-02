@@ -95,45 +95,42 @@
     .welcome-dashboard__illustration {
         width: clamp(96px, 16vh, 160px);
         height: clamp(96px, 16vh, 160px);
-        filter: drop-shadow(
-            0 10px 30px
-                color-mix(in srgb, var(--app-selection-color) 20%, transparent)
-        );
-        color: var(--app-selection-color);
+        border-radius: 28px;
+        padding: clamp(14px, 2.4vh, 22px);
+        box-sizing: border-box;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--empty-state-accent-fill);
+        border: 1px solid color-mix(in srgb, var(--app-selection-color) 32%, transparent);
+        box-shadow:
+            0 12px 28px color-mix(in srgb, var(--app-selection-color) 28%, transparent),
+            inset 0 1px 0 rgba(255, 255, 255, 0.24);
+        transition:
+            background 0.25s ease,
+            border-color 0.25s ease,
+            box-shadow 0.25s ease;
+
+        :host-context(.dark-theme) & {
+            background: linear-gradient(
+                145deg,
+                color-mix(in srgb, var(--app-selection-color) 42%, var(--app-widget-bg)),
+                color-mix(in srgb, var(--app-selection-color) 20%, var(--app-shell-bg))
+            );
+            border-color: color-mix(in srgb, var(--app-selection-color) 42%, transparent);
+            box-shadow:
+                0 12px 30px color-mix(in srgb, var(--app-selection-color) 24%, rgba(0, 0, 0, 0.45)),
+                inset 0 1px 0 rgba(255, 255, 255, 0.14);
+        }
+    }
+
+    .welcome-dashboard__brand-logo {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
         display: block;
-
-        .icon-background {
-            fill: currentColor;
-            opacity: 0.15;
-        }
-
-        .monitor-base,
-        .monitor-stand {
-            fill: var(--empty-state-accent-strong);
-        }
-
-        .screen-border {
-            stroke: var(--empty-state-accent-strong);
-        }
-
-        .wifi-dot {
-            fill: currentColor;
-        }
-
-        .wifi-arc {
-            stroke: currentColor;
-            opacity: 0.7;
-
-            &.arc-1 {
-                opacity: 0.9;
-            }
-            &.arc-2 {
-                opacity: 0.7;
-            }
-            &.arc-3 {
-                opacity: 0.5;
-            }
-        }
+        pointer-events: none;
+        filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.24));
     }
 
     .welcome-dashboard__title {
@@ -352,6 +349,81 @@
 
         .welcome-dashboard__hero {
             gap: 6px;
+        }
+    }
+}
+
+@media (max-height: 520px) {
+    .welcome-dashboard {
+        padding: 10px 16px;
+        gap: 10px;
+        justify-content: safe center;
+        overflow-y: auto;
+
+        .welcome-dashboard__illustration-container {
+            margin-bottom: 0;
+        }
+
+        .welcome-dashboard__illustration {
+            width: 56px;
+            height: 56px;
+            padding: 9px;
+            border-radius: 15px;
+        }
+
+        .welcome-dashboard__hero {
+            gap: 4px;
+        }
+
+        .welcome-dashboard__title {
+            font-size: 1.25rem;
+            line-height: 1.15;
+        }
+
+        .welcome-dashboard__tagline {
+            font-size: 0.85rem;
+            line-height: 1.25;
+        }
+
+        .welcome-dashboard__cta {
+            margin-top: 4px;
+            min-height: 34px;
+            padding: 6px 16px;
+            font-size: 0.84rem;
+            border-radius: 10px;
+        }
+
+        .welcome-dashboard__cards {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 8px;
+            padding: 4px 2px 0;
+        }
+
+        .feature-card {
+            padding: 8px 8px;
+            gap: 5px;
+            border-radius: 11px;
+        }
+
+        .feature-card__icon-wrap {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+        }
+
+        .feature-card__icon {
+            font-size: 16px;
+            width: 16px;
+            height: 16px;
+        }
+
+        .feature-card__title {
+            font-size: 0.78rem;
+            line-height: 1.15;
+        }
+
+        .feature-card__desc {
+            display: none;
         }
     }
 }

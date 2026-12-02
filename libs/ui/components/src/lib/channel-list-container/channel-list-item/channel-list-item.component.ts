@@ -138,20 +138,21 @@ export class ChannelListItemComponent {
 
     onClick(event?: MouseEvent): void {
         if (this.disabled()) return;
+        // Re-clicking or pressing OK on the already-selected channel expands
+        // the inline preview to fullscreen without restarting the stream.
+        if (
+            this.selected() &&
+            !document.fullscreenElement &&
+            openLivePlayerFullscreen(this.host.nativeElement)
+        ) {
+            return;
+        }
         if ((event?.detail ?? 1) > 1) {
             return;
         }
 
         if (event?.detail === 0) {
-            const now = performance.now();
-            const doublePress = now - this.lastKeyboardActivation < 650;
-            this.lastKeyboardActivation = doublePress ? -Infinity : now;
-            if (
-                !doublePress ||
-                !openLivePlayerFullscreen(this.host.nativeElement)
-            ) {
-                this.keyboardActivated.emit();
-            }
+            this.keyboardActivated.emit();
         } else {
             this.clicked.emit();
         }
@@ -169,6 +170,13 @@ export class ChannelListItemComponent {
 
     onDoubleClick(): void {
         if (this.disabled()) return;
+        if (
+            this.selected() &&
+            !document.fullscreenElement &&
+            openLivePlayerFullscreen(this.host.nativeElement)
+        ) {
+            return;
+        }
         if (
             !openLivePlayerFullscreen(this.host.nativeElement) ||
             this.settingsStore.openStreamOnDoubleClick()

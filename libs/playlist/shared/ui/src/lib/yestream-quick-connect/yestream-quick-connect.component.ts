@@ -276,19 +276,32 @@ import { YESTREAM_CLOUD_BRIDGE } from '@iptvnator/services';
         @media (max-width: 600px), (max-height: 540px) {
             .yqc-card {
                 container-type: inline-size;
-                padding: 10px 14px;
-                margin-bottom: 8px;
+                padding: 8px 12px;
+                margin-bottom: 0;
             }
-            .yqc-header { margin-bottom: 8px; padding-bottom: 6px; }
-            .yqc-body { gap: 10px; }
-            .yqc-qr-wrap { --qr-size: clamp(104px, 32vh, 148px); }
+            .yqc-header { margin-bottom: 6px; padding-bottom: 4px; }
+            .yqc-badge { font-size: 0.74rem; }
+            .yqc-body { gap: 8px; }
+            .yqc-qr-wrap { gap: 4px; --qr-size: clamp(80px, 24vh, 120px); }
             .yqc-qr-wrap qrcode,
             .yqc-qr-placeholder {
                 width: var(--qr-size);
                 height: var(--qr-size);
             }
-            .yqc-details { padding-top: 8px; gap: 6px; }
-            .yqc-actions { margin-top: 0; }
+            .yqc-qr-wrap qrcode ::ng-deep canvas,
+            .yqc-qr-wrap qrcode ::ng-deep img {
+                width: 100% !important;
+                height: 100% !important;
+                display: block;
+            }
+            .yqc-qr-caption { font-size: 0.68rem; }
+            .yqc-details { padding-top: 6px; gap: 4px; }
+            .yqc-label { font-size: 0.72rem; }
+            .yqc-value-pill { padding: 2px 6px; }
+            .yqc-value-pill code { font-size: 0.74rem; }
+            .yqc-link { font-size: 0.74rem; }
+            .yqc-actions { margin-top: 2px; }
+            .yqc-reload-btn { height: 30px; font-size: 0.76rem; }
             @container (min-width: 420px) {
                 .yqc-body {
                     grid-template-columns: minmax(128px, 1fr) minmax(230px, 1.5fr);
