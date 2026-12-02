@@ -218,6 +218,8 @@ jobs:
           OUT="yestream-android-${VERSION}.apk"
           mkdir -p ../../dist
           cp "$APK" "../../dist/$OUT"
+          ./gradlew --no-daemon :app:assembleRelease -PyestreamFireTv
+          cp "$APK" "../../dist/yestream-fire-tv-${VERSION}.apk"
           cp app/build/generated/media3Ffmpeg/source/ffmpeg-*.tar.xz ../../dist/ 2>/dev/null || true
           echo "APK $OUT: versionCode $TVSHELL_VERSION_CODE, signed with the $SIGNER key"
           echo "name=$OUT" >> "$GITHUB_OUTPUT"
@@ -228,6 +230,13 @@ jobs:
         with:
           name: ${{ steps.apk.outputs.name }}
           path: dist/${{ steps.apk.outputs.name }}
+          if-no-files-found: error
+
+      - name: Upload Fire TV APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: yestream-fire-tv-${{ steps.apk.outputs.version }}.apk
+          path: dist/yestream-fire-tv-${{ steps.apk.outputs.version }}.apk
           if-no-files-found: error
 
   release:
@@ -244,6 +253,12 @@ jobs:
           name: ${{ needs.build.outputs.apk_name }}
           path: dist
 
+      - name: Download Fire TV APK
+        uses: actions/download-artifact@v7
+        with:
+          name: yestream-fire-tv-${{ needs.build.outputs.apk_version }}.apk
+          path: dist
+
       - name: Publish a GitHub release
         shell: bash
         env:
@@ -257,12 +272,12 @@ jobs:
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             TAG="${GITHUB_REF_NAME}"
             echo "Uploading ${APK_NAME} to release ${TAG}..."
-            gh release upload "${TAG}" "dist/${APK_NAME}" --clobber || true
+            gh release upload "${TAG}" "dist/${APK_NAME}" "dist/yestream-fire-tv-${APK_VERSION}.apk" --clobber || true
           fi
           SHELL_TAG="tv-shell-v${APK_VERSION}-${GITHUB_RUN_NUMBER}"
           FLAGS=(--prerelease --latest=false)
           if [ "$PRERELEASE" != "true" ]; then FLAGS=(); fi
-          EXTRA_ASSETS=()
+          EXTRA_ASSETS=("dist/yestream-fire-tv-${APK_VERSION}.apk")
           for f in dist/ffmpeg-*.tar.xz; do
             if [ -f "$f" ]; then EXTRA_ASSETS+=("$f"); fi
           done

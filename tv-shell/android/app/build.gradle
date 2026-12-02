@@ -5,6 +5,8 @@ plugins {
 def ffmpegBuildScript = rootProject.file('../scripts/build-media3-ffmpeg.sh')
 def ffmpegOutput = layout.buildDirectory.dir('generated/media3Ffmpeg')
 
+def fireTv = project.hasProperty('yestreamFireTv')
+
 android {
     namespace 'org.tvshell.iptvnator'
     compileSdk 36
@@ -18,6 +20,11 @@ android {
         // APK upgrades the previous one, whichever repository built it. Local builds: 1.
         versionCode = Integer.parseInt(System.getenv('TVSHELL_VERSION_CODE') ?: '1')
         versionName '0.1.1'
+        manifestPlaceholders = [
+            launcherIcon: fireTv ? '@drawable/yestream_fire_tv_tile' : '@mipmap/ic_launcher',
+            launcherRoundIcon: fireTv ? '@drawable/yestream_fire_tv_tile' : '@mipmap/ic_launcher_round',
+            launcherBanner: fireTv ? '@drawable/yestream_fire_tv_tile' : '@drawable/banner'
+        ]
     }
 
     // Optional release signing: set the four TVSHELL_* environment variables
@@ -61,6 +68,7 @@ android {
     }
 
     sourceSets.main {
+        if (fireTv) res.srcDir 'src/fireTv/res'
         java.srcDir ffmpegOutput.map { it.dir('java') }
         jniLibs.srcDir ffmpegOutput.map { it.dir('jniLibs') }
         assets.srcDir ffmpegOutput.map { it.dir('assets') }

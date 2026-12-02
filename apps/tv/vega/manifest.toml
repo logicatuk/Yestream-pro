@@ -2,6 +2,7 @@ schema-version = 1
 
 [package]
 title = "Yestream TV"
+icon = "@image/yestream.png"
 version = "__TV_VERSION__"
 id = "com.yestream.tv"
 

@@ -26,6 +26,9 @@ export function stageVegaPackage(workspace) {
             ),
     });
 
+    cpSync(resolve(workspace, 'apps/tv/vega/assets/image'), input + '/assets/image', {
+        recursive: true,
+    });
     const template = readFileSync(
         resolve(workspace, 'apps/tv/vega/manifest.toml'),
         'utf8'

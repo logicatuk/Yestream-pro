@@ -21,8 +21,9 @@ function fixture(t) {
     mkdirSync(join(build, 'assets'), { recursive: true });
     mkdirSync(join(root, 'apps/tv/vega'), { recursive: true });
     cpSync(
-        new URL('./vega/manifest.toml', import.meta.url),
-        join(root, 'apps/tv/vega/manifest.toml')
+        new URL('./vega', import.meta.url),
+        join(root, 'apps/tv/vega'),
+        { recursive: true }
     );
     writeFileSync(
         join(build, 'appinfo.json'),
@@ -51,6 +52,9 @@ test('Vega staging reuses the verified bundle/version/icon and leaves LG files b
         .filter((name) => name !== 'assets')
         .map((name) => [name, readFileSync(join(build, name))]);
     const input = stageVegaPackage(root);
+    const icon = readFileSync(join(input, 'assets/image/yestream.png'));
+    assert.equal(icon.readUInt32BE(16), 512);
+    assert.equal(icon.readUInt32BE(20), 512);
     assert.equal(
         verifyVegaPackage(input),
         readFileSync(join(build, 'assets/tv.js')).length

@@ -96,6 +96,9 @@
             // Rounded clipping and the animated detail shell can mask the Fire TV
             // hardware video overlay even while its playback clock advances.
             (isFireTv ? '.player-shell__viewport{border-radius:0!important}' +
+                // A rounded focus ring on the video itself masks Fire TV's hardware overlay.
+                // Keep the picture selectable with a square outline, including in fullscreen.
+                '.player-shell__viewport video.tv-focus{border-radius:0!important;box-shadow:none!important}' +
                 '.shell__player--active{animation:none!important;transform:none!important}' : '') +
             'app-web-player-view.fire-tv-player-fullscreen:popover-open{position:fixed!important;inset:0!important;' +
             'width:100vw!important;height:100vh!important;max-width:none!important;max-height:none!important;' +
