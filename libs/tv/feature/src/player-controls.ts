@@ -18,6 +18,7 @@ export function usePlayerControls(fullscreen: boolean, paused: boolean) {
     useEffect(() => {
         if (!fullscreen) return;
         const key = (event: KeyboardEvent) => {
+            if (document.querySelector('[data-tv-modal]')) return;
             if (!current.current && event.key === 'Enter') {
                 event.preventDefault();
                 event.stopPropagation();

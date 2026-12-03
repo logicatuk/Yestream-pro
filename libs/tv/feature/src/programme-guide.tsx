@@ -52,9 +52,7 @@ export function ProgrammeGuide({
                     <h1>{channel?.title ?? 'Live TV'}</h1>
                     <p class="muted source-name">{sourceName}</p>
                 </div>
-                <button data-focus="guide-close" onClick={close}>
-                    Close programme ×
-                </button>
+                <button data-focus="guide-close" onClick={close}>{tr("Close programme ×")}</button>
             </header>
             {!enabled || !rows.length ? (
                 <p role="status" class="muted">

@@ -110,9 +110,7 @@ export function AddPlaylistDialog({
                     onSubmit={submit}
                     key={type}
                 >
-                    <label>
-                        Playlist name
-                        <input
+                    <label>{tr("Playlist name")}<input
                             name="name"
                             required
                             data-focus="add-playlist-name"

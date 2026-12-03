@@ -17,7 +17,7 @@ export function useCatalog(
     sort: CatalogSort,
     reportConnection: (message: string) => void = () => undefined
 ) {
-    const active = ['movies', 'series', 'search', 'live'].includes(route.view);
+    const active = ['movies', 'series', 'live'].includes(route.view);
     const key = JSON.stringify([
         source,
         route.kind,

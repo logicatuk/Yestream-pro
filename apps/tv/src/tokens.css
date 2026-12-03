@@ -1,27 +1,22 @@
-/*
- * TV design tokens for a 1920×1080 canvas viewed from about three metres.
- * Type: nothing below 22px; serif only for content and channel titles.
- * Spacing: 8px base, 64×48 safe area, one left content edge.
- * Colour: mint marks focus and progress only (see focus.css).
- */
+/* Desktop graphite palette and typography, sized for television. */
 :root {
     /* Colour */
-    --tv-bg: #0b0f0e;
-    --tv-surface: #141c19;
-    --tv-control: #202c28;
-    --tv-control-hover: #2a3a34;
-    --tv-text: #eef3f1;
-    --tv-muted: #b9c6c1;
-    --tv-accent: #8fe3c4;
-    --tv-on-accent: #0b2117;
+    --tv-bg: #0d0f12;
+    --tv-surface: #161a22;
+    --tv-control: #1e2330;
+    --tv-control-hover: #2c3546;
+    --tv-text: #e6e1e5;
+    --tv-muted: #a1aabd;
+    --tv-accent: #8cbaff;
+    --tv-on-accent: #111318;
     --tv-live: #e5484d;
-    --tv-line: #2a3832;
-    --tv-scroll-thumb: #526b5c;
+    --tv-line: #343b4a;
+    --tv-scroll-thumb: #586376;
     --app-focus-ring-color: var(--tv-accent);
 
     /* Type families */
-    --tv-font-sans: 'Trebuchet MS', sans-serif;
-    --tv-font-serif: Georgia, serif;
+    --tv-font-sans: 'Inter Variable', Inter, system-ui, sans-serif;
+    --tv-font-serif: var(--tv-font-sans);
 
     /* Type scale */
     --tv-type-display: 88px;

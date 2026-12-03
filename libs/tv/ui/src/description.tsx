@@ -1,3 +1,4 @@
+import { tr } from './language';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { TvDialog } from './dialog';
 
@@ -25,9 +26,7 @@ export function TvDescription({ text }: { text: string }) {
                     class="tv-description-more"
                     data-focus="detail-description"
                     onClick={() => setOpen(true)}
-                >
-                    Read full description
-                </button>
+                >{tr("Read full description")}</button>
             ) : null}
             {open ? (
                 <TvDialog title="Full description" close={() => setOpen(false)}>

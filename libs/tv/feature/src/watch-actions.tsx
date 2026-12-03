@@ -16,7 +16,7 @@ import { navigationOrigin } from './use-route-history';
 export function WatchStatus({ progress }: { progress?: Progress }) {
     const state = watchState(progress);
     if (!progress || state === 'unwatched') return null;
-    if (state === 'watched') return <span class="watch-status">✓ Watched</span>;
+    if (state === 'watched') return <span class="watch-status">{tr("✓ Watched")}</span>;
     const known = Number.isFinite(progress.duration) && progress.duration > 0;
     return (
         <span class="watch-status in-progress">
@@ -123,9 +123,7 @@ export function WatchOptions({
                         close();
                         void tv.startOver(item, navigationOrigin(returnFocus));
                     }}
-                >
-                    Start over
-                </button>
+                >{tr("Start over")}</button>
             ) : null}
         </>
     );

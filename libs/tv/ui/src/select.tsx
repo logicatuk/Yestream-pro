@@ -1,3 +1,4 @@
+import { tr } from './language';
 import { useId, useRef, useState } from 'preact/hooks';
 import { TvDialog } from './dialog';
 
@@ -69,9 +70,7 @@ export function TvSelect({
             {open ? (
                 <TvDialog title={label} close={() => setOpen(false)}>
                     {options.length > 12 ? (
-                        <label class="tv-picker-search">
-                            Filter options
-                            <input
+                        <label class="tv-picker-search">{tr("Filter options")}<input
                                 type="search"
                                 aria-label={`Filter ${label}`}
                                 value={query}
@@ -182,9 +181,7 @@ export function TvSelect({
                             </button>
                         ))}
                         {!filtered.length ? (
-                            <p role="status">
-                                No matching options. Try another search.
-                            </p>
+                            <p role="status">{tr("No matching options. Try another search.")}</p>
                         ) : null}
                     </div>
                 </TvDialog>

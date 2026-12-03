@@ -51,9 +51,7 @@ export function Live({
                                 if (tv.playing) void tv.play(tv.playing);
                             }}
                             aria-label="Open fullscreen"
-                        >
-                            Fullscreen ↗
-                        </button>
+                        >{tr("Fullscreen ↗")}</button>
                     ) : (
                         <span>{tr("Select a channel to start preview")}</span>
                     )}
@@ -73,9 +71,7 @@ export function Live({
                             data-focus="live-expand-guide"
                             onClick={openGuide}
                             disabled={!selected}
-                        >
-                            Expand guide ↗
-                        </button>
+                        >{tr("Expand guide ↗")}</button>
                         {selected ? (
                             <button
                                 aria-label={tr("Favorite channel")}

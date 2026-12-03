@@ -4,12 +4,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
 
 export const settingsCategories = [
-    ['account', 'Account & Device', 'Subscription & server details'],
+    ['account', 'Account & Device', 'Device and playlist'],
     ['appearance', 'Appearance', 'Home composition'],
     ['epg', 'Programme guide', 'Provider schedules'],
     ['playback', 'Playback', 'Autoplay next episode'],
     ['remote', 'Your remote', 'Buttons & navigation'],
-    ['about', 'About', 'Version & device information'],
 ] as const;
 export type SettingsCategory = (typeof settingsCategories)[number][0];
 export interface SettingsMemory {
@@ -171,6 +170,10 @@ export function useSettingsNavigation(memory: SettingsMemory) {
             );
             const next =
                 settingsCategories[index + (key === 'ArrowUp' ? -1 : 1)];
+            if (!next && key === 'ArrowUp') {
+                document.querySelector<HTMLElement>('[data-focus="nav:settings"]')?.focus();
+                return;
+            }
             if (next)
                 root.current
                     ?.querySelector<HTMLElement>(

@@ -1,3 +1,4 @@
+import { tr } from '@iptvnator/tv/ui';
 import { currentTvPlatform, tvApplicationId } from '@iptvnator/tv/ui';
 import { tvPlatformLabels } from '@iptvnator/tv/util';
 import { useEffect, useState } from 'preact/hooks';
@@ -51,7 +52,7 @@ export function About({ build }: { build: TvBuildInfo }) {
     ];
     return (
         <section class="about-page" aria-label="About Yestream TV">
-            <h2>About {build.title}</h2>
+            <h2>{tr("About")}{build.title}</h2>
             <p class="muted">
                 An open-source IPTV player for your playlists and portals.
             </p>

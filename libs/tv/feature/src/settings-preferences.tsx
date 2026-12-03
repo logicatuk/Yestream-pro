@@ -92,7 +92,7 @@ export function SettingsPreferences({
                           }
                         : {
                               ...data,
-                              ...(category === 'epg' && { epgViewMode: draft.epgViewMode ?? 'list' }),
+                              ...(category === 'epg' && { epgViewMode: draft.epgViewMode ?? 'grid' }),
                               ...toggleValues(
                                   category,
                                   (field) => draft[field] === true
@@ -130,7 +130,7 @@ export function SettingsPreferences({
                     <TvSelect
                         label={tr('Guide view')}
                         focusKey="settings:epg:view"
-                        value={values.epgViewMode ?? 'list'}
+                        value={values.epgViewMode ?? 'grid'}
                         options={[
                             { value: 'list', label: tr('List') },
                             { value: 'grid', label: tr('Grid') },
@@ -145,8 +145,8 @@ export function SettingsPreferences({
                         focusKey="settings:layout:value"
                         value={String(values.layout)}
                         options={[
-                            { value: 'cinema', label: 'Кинозал · Cinema' },
-                            { value: 'shelf', label: 'Витрина · Showcase' },
+                            { value: 'cinema', label: tr('Cinema') },
+                            { value: 'shelf', label: tr('Showcase') },
                         ]}
                         onChange={(next) =>
                             change({
@@ -176,7 +176,7 @@ export function SettingsPreferences({
                 disabled={saving}
                 data-focus={`settings:${category}:save`}
             >
-                {saving ? 'Saving…' : 'Save settings'}
+                {tr(saving ? 'Saving…' : 'Save settings')}
             </button>
             {saved ? <p role="status">{tr("Settings saved on this TV.")}</p> : null}
         </form>

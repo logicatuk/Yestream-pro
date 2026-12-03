@@ -1,3 +1,4 @@
+import { tr } from '@iptvnator/tv/ui';
 import { storedMediaPoster } from '@iptvnator/tv/data-access';
 import {
     Empty,
@@ -138,14 +139,12 @@ export function Favorites({
                 <Empty>
                     {tv.data.favoriteScope === 'current' ? (
                         <>
-                            <p>No favorites in this playlist.</p>
+                            <p>{tr("No favorites in this playlist.")}</p>
                             <button
                                 onClick={() =>
                                     void saveScope(tv, 'all', actions.leave)
                                 }
-                            >
-                                Show all playlists
-                            </button>
+                            >{tr("Show all playlists")}</button>
                         </>
                     ) : kind === 'live' ? (
                         'Save a channel to see it here.'

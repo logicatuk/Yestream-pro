@@ -144,12 +144,8 @@ export function LiveOverlay({
                             <button
                                 data-focus="channels-close"
                                 onClick={overlay.close}
-                            >
-                                Close ×
-                            </button>
-                            <button onClick={overlay.openGuide}>
-                                Programme
-                            </button>
+                            >{tr("Close ×")}</button>
+                            <button onClick={overlay.openGuide}>{tr("Programme")}</button>
                         </div>
                         <button
                             class="drawer-grid-button"
@@ -159,9 +155,7 @@ export function LiveOverlay({
                         {tv.error ? (
                             <p role="alert">
                                 {tv.error}
-                                <button onClick={tv.retryPlayback}>
-                                    Retry playback
-                                </button>
+                                <button onClick={tv.retryPlayback}>{tr("Retry playback")}</button>
                             </p>
                         ) : null}
                     </>

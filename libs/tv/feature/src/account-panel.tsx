@@ -114,7 +114,7 @@ export function AccountPanel({ tv }: { tv: TvModel }) {
 
     return (
         <section class="account-panel" aria-label={tr("Account & Device")}>
-            <h2>Account &amp; Device</h2>
+            <h2>{tr("Account & Device")}</h2>
 
             {/* Device Identity */}
             <section class="account-section">

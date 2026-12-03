@@ -105,10 +105,7 @@ export function useTv(video: { current: HTMLVideoElement | null }) {
     }
     useEffect(() => {
         if (!storageReady) return;
-        if (!data.sources.length) {
-            setRoute({ ...firstRoute(), view: 'sources' });
-            restoreFocus('nav:sources');
-        } else restoreFocus('nav:home');
+        restoreFocus('nav:home');
     }, [storageReady]);
     const recovery = useReconnect({
         key: connectionKey,
@@ -136,7 +133,7 @@ export function useTv(video: { current: HTMLVideoElement | null }) {
         else stop();
         stack.current = [];
         pendingFocus.current = '';
-        if (['movies', 'series', 'search'].includes(route.view)) {
+        if (['movies', 'series'].includes(route.view)) {
             const pane = document.querySelector('.catalog-results') ?? document.querySelector('main');
             pages.current.set(route.view, { route, focus: focusedItem.current, scroll: pane?.scrollTop ?? 0 });
         }

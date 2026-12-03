@@ -20,7 +20,7 @@ export function LiveChannels({
 }) {
     const categories = pane ? pane === 'categories' : browse.categoriesOpen;
     const pinned =
-        tv.playing &&
+        !tv.route.query && tv.playing &&
         tv.route.category === tv.playingCategory &&
         !tv.catalog.items.some((item) => item.id === tv.playing?.id)
             ? tv.playing
@@ -46,6 +46,17 @@ export function LiveChannels({
                         {browse.categoryName}
                     </button>
                 )}
+                {!categories && !overlay && <input type="search" data-focus="live-search"
+                    aria-label={tr('Search channels')} placeholder={tr('Search channels')}
+                    value={tv.route.query}
+                    onInput={event => tv.setRoute({ ...tv.route, query: event.currentTarget.value, page: 0 })}
+                    onKeyDown={event => {
+                        if (event.defaultPrevented || event.isComposing || event.currentTarget.readOnly) return;
+                        if (event.key === 'Enter' || event.key === 'ArrowDown') {
+                            const first = event.currentTarget.closest('section')?.querySelector<HTMLElement>('.channel');
+                            if (first) { event.preventDefault(); event.stopPropagation(); first.focus(); }
+                        }
+                    }} />}
                 <span class="muted">
                     {categories
                         ? 'Choose a category'

@@ -112,7 +112,7 @@ export function VirtualCollection<T extends { id: string }>({
                 layout === 'episodes' ? parseFloat(style.gridAutoRows) : NaN;
             const step =
                 (track > 0 ? track : first.getBoundingClientRect().height) +
-                gap;
+                gap + (parseFloat(getComputedStyle(first).marginBottom) || 0);
             if (restoreChannel) {
                 const index = current.items.findIndex(
                     (item) => item.id === restoreKey

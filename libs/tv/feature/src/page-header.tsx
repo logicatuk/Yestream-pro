@@ -17,7 +17,6 @@ export function PageHeader({
         series: 'Series',
         favorites: 'Favorites',
         history: 'History',
-        search: 'Find your next story.',
         live: 'Live television',
         sources: 'Playlists',
         settings: 'Settings',
@@ -28,7 +27,7 @@ export function PageHeader({
     const count =
         view === 'favorites'
             ? favoritesFor(tv, tv.route.kind).length
-            : ['movies', 'series', 'search', 'live'].includes(view)
+            : ['movies', 'series', 'live'].includes(view)
               ? tv.catalog.total
               : undefined;
     return (
@@ -45,22 +44,21 @@ export function PageHeader({
                     {title ? <h1>{tr(title)}</h1> : null}
                     {count !== undefined && !(tv.catalogBusy && !count) ? (
                         <span class="catalog-count">
-                            {count}{' '}
-                            {tv.route.kind === 'live' ? 'channel' : 'title'}
-                            {count === 1 ? '' : 's'}
+                            {count.toLocaleString()}{' '}
+                            {tr(tv.route.query ? (count === 1 ? 'result' : 'results') : tv.route.kind === 'live' ? (count === 1 ? 'channel' : 'channels') : (count === 1 ? 'title' : 'titles'))}
                         </span>
                     ) : null}
                 </div>
             )}
             {(view === 'movies' || view === 'series') && <>
                 <CatalogSearch key={view} tv={tv} />
-                <CatalogOrder tv={tv} kind={view === 'movies' ? 'movie' : 'series'} />
+                {(tv.route.kind === 'movie' || tv.route.kind === 'series') && <CatalogOrder tv={tv} kind={tv.route.kind} />}
             </>}
             {view === 'home' || view === 'history' ? (
                 <span class="home-scope">{tr("All playlists")}</span>
             ) : view === 'favorites' ? (
                 <FavoriteSources tv={tv} cancel={cancelOpening} />
-            ) : (
+            ) : ['live', 'movies', 'series', 'detail', 'settings', 'sources'].includes(view) ? null : (
                 <TvSelect
                     label={tr("Active playlist")}
                     focusKey="source-picker"

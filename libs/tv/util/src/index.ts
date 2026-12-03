@@ -94,6 +94,7 @@ export interface Playback {
     requiresHeaders?: boolean;
 }
 export interface ProviderClient {
+    readonly playlistExpiresAt?: number;
     readonly capabilities: {
         live: boolean;
         movies: boolean;
@@ -169,7 +170,7 @@ export const initialData = (): UserData => ({
     catalogSort: { movie: 'recent', series: 'recent' },
     layout: 'cinema',
     epg: true,
-    epgViewMode: 'list',
+    epgViewMode: 'grid',
     tmdb: { enabled: true, apiKey: '', language: 'en' },
     seriesAutoplay: true,
     playerUpNextCard: true,
@@ -245,7 +246,7 @@ export function recordProgress(data: UserData, progress: Progress): UserData {
 }
 export function hydrateUserData(saved: Partial<UserData>): UserData {
     const data = { ...initialData(), ...saved };
-    data.epgViewMode = saved.epgViewMode === 'grid' ? 'grid' : 'list';
+    data.epgViewMode = saved.epgViewMode === 'list' ? 'list' : 'grid';
     data.favoriteScope = saved.favoriteScope === 'current' ? 'current' : 'all';
     data.catalogSort = {
         movie: normalizeCatalogSort(saved.catalogSort?.movie),

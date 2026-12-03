@@ -1,8 +1,9 @@
 const paths: Record<string, string> = {
+    guide: 'M3 4h18v16H3z M3 9h18 M8 9v11 M8 14h13 M15 9v5',
     home: 'M3 11 12 3 21 11 M5 10v11h5v-7h4v7h5V10',
-    live: 'M3 5h18v14H3z M8 22h8 M8 2l4 3 4-3',
+    live: 'M3 5h18v14H3z M8 22h8 M8 2l4 3 4-3 M10 9l5 3-5 3z',
     movies: 'M3 4h18v17H3z M3 9h18 M7 4l3 5 M14 4l3 5',
-    series: 'M3 3h8v8H3z M14 3h7v8h-7z M3 14h8v7H3z M14 14h7v7h-7z',
+    series: 'M4 2h16v20H4z M8 2v20 M16 2v20 M4 7h4 M4 12h4 M4 17h4 M16 7h4 M16 12h4 M16 17h4 M8 12h8',
     favorites: 'M12 21S2 15 2 8a5 5 0 0 1 10-1A5 5 0 0 1 22 8c0 7-10 13-10 13z',
     history: 'M3 11a9 9 0 1 1 2 7 M3 4v7h7 M12 7v5l3 2',
     search: 'M16 16l6 6 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',

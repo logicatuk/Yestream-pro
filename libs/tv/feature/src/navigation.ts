@@ -6,7 +6,6 @@ export type View =
     | 'series'
     | 'favorites'
     | 'history'
-    | 'search'
     | 'sources'
     | 'settings'
     | 'person'
@@ -18,7 +17,6 @@ export const mainNavigation: [View, string][] = [
     ['series', 'Series'],
     ['favorites', 'Favorites'],
     ['history', 'History'],
-    ['search', 'Search'],
     ['sources', 'Playlists'],
     ['settings', 'Settings'],
 ];

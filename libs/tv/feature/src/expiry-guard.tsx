@@ -80,7 +80,7 @@ export function TvExpiryGuard({
             <div class="expiry-luxury-container">
                 <div class="expiry-brand-header">
                     <img
-                        src="assets/logo.png"
+                        src="yestream-bird-white.png"
                         alt="Yestream"
                         class="expiry-brand-logo"
                         width="52"
@@ -304,25 +304,25 @@ export function TvDeviceGate({
 
     const reg = bootState.registration;
 
+    if (bootState.bootView === 'loading') {
+        return (
+            <div class="tv-startup" role="status">
+                <div class="launcher-brand"><img src="yestream-bird-white.png" alt="" /><strong>Yestream</strong></div>
+                <p>{tr('Checking device license…')}</p>
+            </div>
+        );
+    }
+
     return (
         <div class="tv-expiry-lockscreen" data-tv-modal role="dialog" aria-modal aria-label="Device Verification">
             <div class="expiry-luxury-container">
                 <div class="expiry-brand-header">
-                    <img src="assets/logo.png" alt="Yestream" class="expiry-brand-logo" width="52" height="52" />
+                    <img src="yestream-bird-white.png" alt="Yestream" class="expiry-brand-logo" width="52" height="52" />
                     <div class="expiry-brand-text">
                         <span class="brand-title">YESTREAM</span>
                         <span class="brand-subtitle">{tr('PRO IPTV PLAYER')}</span>
                     </div>
                 </div>
-
-                {bootState.bootView === 'loading' ? (
-                    <div class="expiry-alert-header">
-                        <div class="expiry-alert-title">
-                            <h2>Verifying device license…</h2>
-                        </div>
-                        <p class="expiry-alert-subtitle">Please wait while Yestream verifies your TV hardware identity.</p>
-                    </div>
-                ) : null}
 
                 {bootState.bootView === 'consent' ? (
                     <>
@@ -399,7 +399,7 @@ export function TvDeviceGate({
 
                                 <div class="cred-field-group">
                                     <div class="tv-field-label-row">
-                                        <span class="field-label">MAC ADDRESS</span>
+                                        <span class="field-label">{tr("MAC ADDRESS")}</span>
                                         {isMacReadOnly ? (
                                             <button
                                                 type="button"
@@ -506,9 +506,7 @@ export function TvDeviceGate({
                                     class="expiry-btn secondary-cancel"
                                     disabled={submitting}
                                     onClick={onCancel}
-                                >
-                                    Cancel
-                                </button>
+                                >{tr("Cancel")}</button>
                             ) : null}
                         </div>
                     </>

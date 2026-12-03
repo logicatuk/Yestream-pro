@@ -1,5 +1,5 @@
 import { ChannelCard } from './channel-card';
-import { Media } from '@iptvnator/tv/util';
+import { displayTitle, Media } from '@iptvnator/tv/util';
 export * from './focus';
 export function Poster({
     item,
@@ -26,6 +26,7 @@ export function Poster({
                 {...attributes}
             />
         );
+    const rating = Number(item.metadata?.rating ?? item.raw?.rating);
     return (
         <button
             {...attributes}
@@ -44,20 +45,12 @@ export function Poster({
                         }}
                     />
                 ) : null}
-                <span class="poster-fallback">{item.title}</span>
-                <small>
-                    {item.kind === 'series'
-                        ? 'SERIES'
-                        : item.kind === 'episode'
-                          ? 'EPISODE'
-                          : 'FILM'}
-                </small>
+                {rating > 0 && rating <= 10 && <span class="poster-rating">★ {rating.toFixed(1)}</span>}
+                <span class="poster-fallback">{displayTitle(item.title)}</span>
+
             </span>
-            <strong>{item.title}</strong>
-            <span class="muted">
-                {sourceName ??
-                    (saved ? '♥ Saved' : item.year || 'From your source')}
-            </span>
+            <strong>{displayTitle(item.title)}</strong>
+            {(item.year || saved) && <span class="muted">{String(item.year || '').split('-')[0] || '♥'}</span>}
         </button>
     );
 }

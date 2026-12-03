@@ -1,3 +1,4 @@
+import { tr } from '@iptvnator/tv/ui';
 import { useEffect, useMemo } from 'preact/hooks';
 import { mapPersonFilmography, mapPersonProfile } from '@iptvnator/shared/tmdb';
 import { TvMetadata } from '@iptvnator/tv/data-access';
@@ -52,7 +53,7 @@ export function PersonPage({
                     photo={profile?.photoUrl}
                 />
                 <div>
-                    <span class="eyebrow">FILMS & SERIES</span>
+                    <span class="eyebrow">{tr("FILMS & SERIES")}</span>
                     <h1>{profile?.name || selected.name}</h1>
                     {profile?.biography ? (
                         <p
@@ -84,22 +85,18 @@ export function PersonPage({
                 </div>
             </div>
             {resource.loading ? (
-                <p role="status">Loading filmography…</p>
+                <p role="status">{tr("Loading filmography…")}</p>
             ) : !person ? (
-                <div role="alert">
-                    Filmography is unavailable.{' '}
-                    <button onClick={resource.retry}>Retry filmography</button>
+                <div role="alert">{tr("Filmography is unavailable.")}{' '}
+                    <button onClick={resource.retry}>{tr("Retry filmography")}</button>
                 </div>
             ) : (
                 <>
                     <div class="section-title">
-                        <h2>
-                            Filmography{' '}
+                        <h2>{tr("Filmography")}{' '}
                             <span class="muted">{credits.length}</span>
                         </h2>
-                        <span class="muted">
-                            Choose a title to find it in this portal
-                        </span>
+                        <span class="muted">{tr("Choose a title to find it in this portal")}</span>
                     </div>
                     {lookup.state ? (
                         <div
@@ -111,9 +108,7 @@ export function PersonPage({
                                 <>
                                     Searching this portal for “
                                     {lookup.state.credit.title}”…{' '}
-                                    <button onClick={lookup.cancel}>
-                                        Cancel search
-                                    </button>
+                                    <button onClick={lookup.cancel}>{tr("Cancel search")}</button>
                                 </>
                             ) : lookup.state.error ? (
                                 <>
@@ -127,9 +122,7 @@ export function PersonPage({
                                                 lookup.state.origin
                                             )
                                         }
-                                    >
-                                        Retry portal search
-                                    </button>
+                                    >{tr("Retry portal search")}</button>
                                 </>
                             ) : lookup.state.result?.status === 'missing' ? (
                                 <>
@@ -203,9 +196,7 @@ export function PersonPage({
                         )}
                     />
                     {!credits.length ? (
-                        <Empty>
-                            No filmography is available for this person.
-                        </Empty>
+                        <Empty>{tr("No filmography is available for this person.")}</Empty>
                     ) : null}
                 </>
             )}

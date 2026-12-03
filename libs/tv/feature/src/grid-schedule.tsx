@@ -169,15 +169,11 @@ export function GridSchedule({
                         );
                     }}
                 >{tr("Now")}</button>
-                <button aria-label={tr("Previous day")} onClick={() => shiftDay(-1)}>
-                    −1 day
-                </button>
+                <button aria-label={tr("Previous day")} onClick={() => shiftDay(-1)}>{tr("−1 day")}</button>
                 <button
                     aria-label="Earlier programmes"
                     onClick={() => shift(-GUIDE_SPAN / GUIDE_HOUR)}
-                >
-                    ← Earlier
-                </button>
+                >{tr("← Earlier")}</button>
                 <span class="grid-date">
                     {new Date(axis.startMs).toLocaleDateString([], {
                         weekday: 'short',
@@ -189,12 +185,8 @@ export function GridSchedule({
                 <button
                     aria-label="Later programmes"
                     onClick={() => shift(GUIDE_SPAN / GUIDE_HOUR)}
-                >
-                    Later →
-                </button>
-                <button aria-label={tr("Next day")} onClick={() => shiftDay(1)}>
-                    +1 day
-                </button>
+                >{tr("Later →")}</button>
+                <button aria-label={tr("Next day")} onClick={() => shiftDay(1)}>{tr("+1 day")}</button>
             </div>
             {listView ? <>
                 <TvSelect
@@ -241,7 +233,7 @@ export function GridSchedule({
                     {tv.error}
                 </p>
             ) : null}
-            {starting ? <p role="status">Opening channel…</p> : null}
+            {starting ? <p role="status">{tr("Opening channel…")}</p> : null}
             <footer class="grid-details">
                 <div>
                     <small>
@@ -284,9 +276,7 @@ export function GridSchedule({
                         data-focus="grid-watch"
                         disabled={!channel || starting}
                         onClick={watch}
-                    >
-                        Watch live ▶
-                    </button>
+                    >{tr("Watch live ▶")}</button>
                     <button
                         onClick={() => listView
                             ? restoreFocus(listedPrograms?.length ? `guide-list-program-${program?.id ?? listedPrograms[0].id}` : 'guide-list-channel')
@@ -296,9 +286,7 @@ export function GridSchedule({
                                 navigation.selection.time
                             )
                         }
-                    >
-                        Back to programmes ↑
-                    </button>
+                    >{tr("Back to programmes ↑")}</button>
                     {!unavailable ? (
                         <button onClick={guide.retry}>{tr("Refresh guide")}</button>
                     ) : null}

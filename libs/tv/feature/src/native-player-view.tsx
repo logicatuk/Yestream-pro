@@ -1,9 +1,9 @@
-import { tr } from '@iptvnator/tv/ui';
-import { useLayoutEffect, useState, useEffect } from 'preact/hooks';
+import { TvDialog, tr } from '@iptvnator/tv/ui';
+import { useLayoutEffect, useRef, useState, useEffect } from 'preact/hooks';
 import { restoreFocus } from '@iptvnator/tv/ui';
 import type { RefObject } from 'preact';
 import type { VodSequence } from './use-vod-sequence';
-import { episodeCode, mediaTitle } from '@iptvnator/tv/util';
+import { displayTitle, episodeCode, mediaTitle } from '@iptvnator/tv/util';
 import type { TvModel } from './use-tv';
 import type { useLiveOverlay } from './live-overlay';
 import type { useSeriesDetails } from './use-series-details';
@@ -43,70 +43,105 @@ export function NativePlayerView({
     const [subOffset, setSubOffset] = useState<number>(0);
     const [downloadingSub, setDownloadingSub] = useState(false);
 
-    // Search subtitles when opening the panel
+    const [subError, setSubError] = useState('');
+    const [retrySearch, setRetrySearch] = useState(0);
+    const selection = useRef(0);
+    const injected = useRef<HTMLTrackElement | null>(null);
+    const originalTimes = useRef(new WeakMap<TextTrackCue, [number, number]>());
+    function removeOnlineTrack() {
+        const track = injected.current;
+        if (!track) return;
+        track.track.mode = 'disabled';
+        track.remove();
+        URL.revokeObjectURL(track.src);
+        injected.current = null;
+    }
+    useEffect(() => {
+        setActiveSubId('none');
+        setSubOffset(0);
+        setShowSubtitles(false);
+        setDownloadingSub(false);
+        return () => {
+            selection.current++;
+            removeOnlineTrack();
+        };
+    }, [current?.id]);
+    useEffect(() => {
+        if (!tv.fullscreen) setShowSubtitles(false);
+    }, [tv.fullscreen]);
     useEffect(() => {
         if (!showSubtitles || !current || current.kind === 'live') return;
-
         let active = true;
         setSearchingSubs(true);
-        const title = current.title || (current as any).name || '';
-
-        searchSubtitles({
-            filmName: title,
-            type: current.kind === 'episode' ? 'tv' : 'movie',
-            season: current.season,
-            episode: current.episode,
-            languages: 'fr,en,ar,es,de,it',
-        }).then((subs) => {
-            if (!active) return;
-            setSubtitlesList(subs);
-            setSearchingSubs(false);
+        setSubError('');
+        setSubtitlesList([]);
+        const series = current.kind === 'episode';
+        void searchSubtitles({
+            filmName: displayTitle(mediaTitle(current)),
+            tmdbId: series ? current.parentSeries?.metadata?.tmdbId : current.metadata?.tmdbId,
+            type: series ? 'tv' : 'movie',
+            season: current.season, episode: current.episode,
+        }).then(subs => {
+            if (active) setSubtitlesList(subs);
         }).catch(() => {
+            if (active) setSubError('Subtitle search unavailable');
+        }).finally(() => {
             if (active) setSearchingSubs(false);
         });
+        return () => { active = false; };
+    }, [showSubtitles, current, retrySearch]);
 
-        return () => {
-            active = false;
-        };
-    }, [showSubtitles, current]);
-
-    // Apply subtitle track to HTML5 video element
-    const selectSubtitle = async (sub: OnlineSubtitle | null) => {
+    function chooseTrack(id: string, chosen?: TextTrack) {
         if (!element) return;
-
-        // Clear existing injected subtitle tracks
-        const existingTrack = element.querySelector('track.online-sub');
-        if (existingTrack) {
-            existingTrack.remove();
+        for (const track of Array.from(element.textTracks)) {
+            if (track.kind === 'subtitles' || track.kind === 'captions')
+                track.mode = track === chosen ? 'showing' : 'disabled';
         }
-
-        if (!sub) {
-            setActiveSubId('none');
+        setActiveSubId(id);
+        setSubOffset(0);
+    }
+    const embedded = Array.from(element?.textTracks ?? []).filter(track =>
+        track !== injected.current?.track && (track.kind === 'captions' || track.kind === 'subtitles'));
+    async function selectOnline(sub: OnlineSubtitle) {
+        if (!element) return;
+        const request = ++selection.current;
+        setDownloadingSub(true);
+        setSubError('');
+        const url = await downloadSubtitleVtt(sub.downloadUrl);
+        if (selection.current !== request) {
+            if (url) URL.revokeObjectURL(url);
             return;
         }
-
-        setDownloadingSub(true);
-        try {
-            const vttUrl = await downloadSubtitleVtt(sub.downloadUrl);
-            if (vttUrl) {
-                const track = document.createElement('track');
-                track.className = 'online-sub';
-                track.kind = 'subtitles';
-                track.label = `${sub.language} (SubDL)`;
-                track.srclang = sub.langCode;
-                track.src = vttUrl;
-                track.default = true;
-
-                element.appendChild(track);
-                if (track.track) {
-                    track.track.mode = 'showing';
-                }
-                setActiveSubId(sub.id);
-            }
-        } finally {
-            setDownloadingSub(false);
+        setDownloadingSub(false);
+        if (!url) { setSubError('Subtitle download failed'); return; }
+        removeOnlineTrack();
+        const track = document.createElement('track');
+        track.kind = 'subtitles';
+        track.srclang = sub.langCode;
+        track.label = sub.language;
+        track.src = url;
+        track.onerror = () => {
+            if (injected.current !== track) return;
+            removeOnlineTrack();
+            chooseTrack('none');
+            setSubError('Subtitle download failed');
+        };
+        injected.current = track;
+        element.appendChild(track);
+        chooseTrack(sub.id, track.track);
+    }
+    function changeOffset(delta: number) {
+        const cues = injected.current?.track.cues;
+        if (!cues?.length) return;
+        const offset = subOffset + delta;
+        for (const cue of Array.from(cues)) {
+            const times = originalTimes.current.get(cue) ?? [cue.startTime, cue.endTime];
+            originalTimes.current.set(cue, times);
+            cue.startTime = Math.max(0, times[0] + offset);
+            cue.endTime = Math.max(0.001, times[1] + offset);
         }
-    };
+        setSubOffset(offset);
+    }
     const upNext = useUpNext(
         tv,
         video,
@@ -178,7 +213,7 @@ export function NativePlayerView({
             ) : null}
             {tv.fullscreen ? (
                 <div
-                    class={`player-controls ${controls.visible || tv.error ? '' : 'dormant'}`}
+                    class={`player-controls ${controls.visible || showSubtitles || tv.error ? '' : 'dormant'}`}
                     hidden={!!overlay.panel}
                 >
                     <div class="player-top">
@@ -190,8 +225,7 @@ export function NativePlayerView({
                                         data-focus="player-previous"
                                         disabled={previousChannel.pending}
                                         onClick={previousChannel.play}
-                                    >
-                                        Previous channel ·{' '}
+                                    >{tr("Previous channel ·")}{' '}
                                         {tv.previousChannel.title}
                                     </button>
                                 ) : null}
@@ -206,9 +240,7 @@ export function NativePlayerView({
                                 <button
                                     data-focus="player-guide"
                                     onClick={overlay.openGuide}
-                                >
-                                    Programme
-                                </button>
+                                >{tr("Programme")}</button>
                             </div>
                         ) : null}
                         <span>
@@ -229,8 +261,7 @@ export function NativePlayerView({
                             <p>{current.title}</p>
                         ) : null}
                         {element?.ended && current?.kind === 'episode' ? (
-                            <p role="status">
-                                Episode finished.{' '}
+                            <p role="status">{tr("Episode finished.")}{' '}
                                 {vod.next
                                     ? vod.activating
                                         ? 'Playing the next episode…'
@@ -243,9 +274,7 @@ export function NativePlayerView({
                             </p>
                         ) : null}
                         {current?.kind === 'episode' && vod.failed ? (
-                            <button onClick={vod.retry}>
-                                Retry next episode
-                            </button>
+                            <button onClick={vod.retry}>{tr("Retry next episode")}</button>
                         ) : null}
                         <div class="actions">
                             {vod.next ? (
@@ -254,8 +283,7 @@ export function NativePlayerView({
                                     data-focus="player-next"
                                     disabled={vod.activating}
                                     onClick={() => void vod.playNext()}
-                                >
-                                    Next episode · {episodeCode(vod.next)} →
+                                >{tr("Next episode ·")}{episodeCode(vod.next)} →
                                 </button>
                             ) : null}
                             <button
@@ -307,7 +335,7 @@ export function NativePlayerView({
                                         data-focus="player-subtitles"
                                         onClick={() => setShowSubtitles((s) => !s)}
                                     >
-                                        💬 {activeSubId !== 'none' ? 'Subtitles (On)' : 'Subtitles'}
+                                        {tr('Subtitles')}{activeSubId !== 'none' ? ' ✓' : ''}
                                     </button>
                                 </>
                             ) : null}
@@ -315,9 +343,7 @@ export function NativePlayerView({
                                 <button
                                     data-focus="player-playlist"
                                     onClick={openPlaylist}
-                                >
-                                    Go to playlist
-                                </button>
+                                >{tr("Go to playlist")}</button>
                             ) : null}
                             <button
                                 class="tv-toggle"
@@ -353,7 +379,7 @@ export function NativePlayerView({
                             </label>
                         ) : null}
                         {tv.player.current?.restoringPosition ? (
-                            <p role="status">Restoring saved position…</p>
+                            <p role="status">{tr("Restoring saved position…")}</p>
                         ) : null}
                         {tv.error ? (
                             <div role="alert" class="error">
@@ -372,96 +398,38 @@ export function NativePlayerView({
 
             {/* Subtitle Selection Drawer Overlay */}
             {showSubtitles && tv.fullscreen ? (
-                <div class="player-subtitles-drawer">
-                    <div class="subtitles-header">
-                        <div class="subtitles-title-box">
-                            <span class="subtitles-badge">SUBDL ONLINE ENGINE</span>
-                            <h2>Subtitles &amp; Captions</h2>
-                        </div>
-                        <button
-                            class="subtitles-close-btn"
-                            onClick={() => setShowSubtitles(false)}
-                        >
-                            ✕
-                        </button>
+                <TvDialog title={tr('Subtitles & Captions')} className="caption-picker"
+                    close={() => { controls.reveal(); setShowSubtitles(false); }}>
+                    <div class="caption-options">
+                        <button data-dialog-initial={activeSubId === 'none' || undefined}
+                            aria-pressed={activeSubId === 'none'} onClick={() => {
+                                selection.current++; setDownloadingSub(false); removeOnlineTrack(); chooseTrack('none');
+                            }}>{tr('Off (No Subtitles)')}</button>
+                        {embedded.map((track, index) => (
+                            <button key={index} aria-pressed={track.mode === 'showing'}
+                                onClick={() => {
+                                    selection.current++; setDownloadingSub(false); removeOnlineTrack();
+                                    chooseTrack('embedded-' + index, track);
+                                }}>{track.label || track.language || tr('Subtitles')} </button>
+                        ))}
+                        {subtitlesList.map(sub => (
+                            <button key={sub.id} aria-pressed={activeSubId === sub.id}
+                                onClick={() => void selectOnline(sub)}>
+                                <strong>{sub.language}</strong> {sub.releaseName}
+                            </button>
+                        ))}
                     </div>
-
-                    <div class="subtitles-sync-bar">
-                        <span class="sync-label">Sync Offset:</span>
-                        <button
-                            class="sync-btn"
-                            onClick={() => {
-                                setSubOffset((o) => o - 0.5);
-                                if (element && element.textTracks[0]) {
-                                    // Offset adjustments
-                                }
-                            }}
-                        >
-                            ◄ -0.5s
-                        </button>
-                        <span class="sync-value">{subOffset > 0 ? `+${subOffset.toFixed(1)}s` : `${subOffset.toFixed(1)}s`}</span>
-                        <button
-                            class="sync-btn"
-                            onClick={() => {
-                                setSubOffset((o) => o + 0.5);
-                            }}
-                        >
-                            +0.5s ►
-                        </button>
-                    </div>
-
-                    <div class="subtitles-list">
-                        <div
-                            class={`subtitle-item ${activeSubId === 'none' ? 'selected' : ''}`}
-                            onClick={() => void selectSubtitle(null)}
-                            tabIndex={0}
-                            onKeyDown={(e: any) => { if (e.key === 'Enter') void selectSubtitle(null); }}
-                        >
-                            <span class="sub-radio">{activeSubId === 'none' ? '●' : '○'}</span>
-                            <span class="sub-title">Off (No Subtitles)</span>
-                        </div>
-
-                        {searchingSubs ? (
-                            <div class="subtitles-loading">
-                                <span>Searching SubDL online database…</span>
-                            </div>
-                        ) : null}
-
-                        {downloadingSub ? (
-                            <div class="subtitles-loading downloading">
-                                <span>Downloading &amp; syncing subtitle…</span>
-                            </div>
-                        ) : null}
-
-                        {!searchingSubs && subtitlesList.length === 0 ? (
-                            <div class="subtitles-empty">
-                                <span>No online subtitles found for this title.</span>
-                            </div>
-                        ) : null}
-
-                        {subtitlesList.map((sub) => {
-                            const isSelected = activeSubId === sub.id;
-                            return (
-                                <div
-                                    class={`subtitle-item ${isSelected ? 'selected' : ''}`}
-                                    key={sub.id}
-                                    onClick={() => void selectSubtitle(sub)}
-                                    tabIndex={0}
-                                    onKeyDown={(e: any) => { if (e.key === 'Enter') void selectSubtitle(sub); }}
-                                >
-                                    <span class="sub-radio">{isSelected ? '●' : '○'}</span>
-                                    <div class="sub-info">
-                                        <div class="sub-lang-row">
-                                            <span class="sub-lang">{sub.language}</span>
-                                            {sub.hearingImpaired ? <span class="sub-tag">CC</span> : null}
-                                        </div>
-                                        <span class="sub-release">{sub.releaseName}</span>
-                                    </div>
-                                </div>
-                            );
-                        })}
-                    </div>
-                </div>
+                    {searchingSubs && <p role="status">{tr('Searching SubDL online database…')}</p>}
+                    {downloadingSub && <p role="status">{tr('Downloading & syncing subtitle…')}</p>}
+                    {subError && <p role="alert">{tr(subError)} {subError === 'Subtitle search unavailable' &&
+                        <button onClick={() => setRetrySearch(value => value + 1)}>{tr('Try again')}</button>}</p>}
+                    {!subError && !searchingSubs && !subtitlesList.length && <p>{tr('No online subtitles found for this title.')}</p>}
+                    {injected.current && <div class="caption-timing">
+                        <span>{tr('Sync Offset:')} {subOffset.toFixed(1)} s</span>
+                        <button onClick={() => changeOffset(-0.5)}>−0.5 s</button>
+                        <button onClick={() => changeOffset(0.5)}>+0.5 s</button>
+                    </div>}
+                </TvDialog>
             ) : null}
         </div>
     );

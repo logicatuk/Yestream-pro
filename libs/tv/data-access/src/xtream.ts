@@ -20,6 +20,20 @@ import {
 } from '@iptvnator/tv/util';
 import type { XtreamVodDetails } from '@iptvnator/shared/interfaces';
 import { ProviderTransport } from './transport';
+interface CatalogRow {
+    raw: Record<string, unknown>;
+    title: string;
+    category: string;
+    addedAt?: number;
+}
+interface CatalogIndex {
+    categories: Catalog['categories'];
+    names: Map<string, string>;
+    rows: CatalogRow[];
+    sort?: CatalogSort;
+    ordered: CatalogRow[];
+    groups: Map<string, CatalogRow[]>;
+}
 export class XtreamProvider implements ProviderClient {
     readonly capabilities = {
         live: true,
@@ -27,8 +41,9 @@ export class XtreamProvider implements ProviderClient {
         series: true,
         epg: true,
     };
+    playlistExpiresAt?: number;
     private client: XtreamClient;
-    private catalogs = new Map<string, Record<string, unknown>[]>();
+    private catalogs = new Map<Kind, CatalogIndex>();
     constructor(
         private source: Source,
         transport: ProviderTransport
@@ -38,7 +53,10 @@ export class XtreamProvider implements ProviderClient {
         );
     }
     async connect(signal: AbortSignal) {
-        await this.client.account(signal);
+        const account = await this.client.account(signal);
+        const seconds = Number(account.user_info?.exp_date);
+        const date = new Date(seconds * 1000);
+        this.playlistExpiresAt = seconds > 0 && Number.isFinite(date.getTime()) ? date.getTime() : undefined;
         return this.source;
     }
     private media(
@@ -78,43 +96,45 @@ export class XtreamProvider implements ProviderClient {
         sort: CatalogSort = 'recent'
     ): Promise<Catalog> {
         const type = kind === 'movie' ? 'vod' : kind;
-        const key = type;
-        let data = this.catalogs.get(key);
-        if (!data) {
-            data = rows(
-                await this.client.request(
-                    kind === 'series' ? 'get_series' : `get_${type}_streams`,
-                    {},
-                    signal
-                )
-            );
-            if (!signal.aborted) this.catalogs.set(key, data);
+        let index = this.catalogs.get(kind);
+        if (!index) {
+            const [streams, groups] = await Promise.all([
+                this.client.request(kind === 'series' ? 'get_series' : `get_${type}_streams`, {}, signal),
+                this.client.request(`get_${type}_categories`, {}, signal),
+            ]);
+            const categories = rows(groups).map(group => ({
+                id: text(group.category_id), name: text(group.category_name),
+            }));
+            index = {
+                categories,
+                names: new Map(categories.map(group => [group.id, group.name])),
+                rows: rows(streams).map(raw => ({
+                    raw, title: text(raw.name ?? raw.title), category: text(raw.category_id),
+                    addedAt: xtreamCatalogTimestamp(raw, kind === 'series'),
+                })),
+                ordered: [], groups: new Map(),
+            };
+            if (!signal.aborted) this.catalogs.set(kind, index);
         }
-        const categories = rows(
-            await this.client.request(`get_${type}_categories`, {}, signal)
-        ).map((r) => ({
-            id: text(r.category_id),
-            name: text(r.category_name),
-        }));
-        const matchesTitle = catalogTitleMatcher(query);
-        const categoryNames = new Map(categories.map((c) => [c.id, c.name]));
-        const items = data
-            .map((r) =>
-                this.media(r, kind, categoryNames.get(text(r.category_id)))
-            )
-            .filter(
-                (m) =>
-                    (!category || m.category === category) &&
-                    matchesTitle(m.title)
-            );
+        const order = kind === 'live' ? 'provider' : sort;
+        if (index.sort !== order) {
+            index.ordered = sortCatalog(index.rows, order);
+            index.groups.clear();
+            for (const row of index.ordered) {
+                const group = index.groups.get(row.category);
+                if (group) group.push(row);
+                else index.groups.set(row.category, [row]);
+            }
+            index.sort = order;
+        }
+        const group = category ? index.groups.get(category) ?? [] : index.ordered;
+        const matches = catalogTitleMatcher(query);
+        const result = query ? group.filter(row => matches(row.title)) : group;
+        const names = index.names;
         return {
-            items: sortCatalog(
-                items,
-                kind === 'live' ? 'provider' : sort
-            ).slice(page * 60, (page + 1) * 60),
-            total: items.length,
-            page,
-            categories,
+            items: result.slice(page * 60, (page + 1) * 60)
+                .map(row => this.media(row.raw, kind, names.get(row.category))),
+            total: result.length, page, categories: index.categories,
         };
     }
     async details(item: Media, signal: AbortSignal): Promise<Media> {

@@ -11,9 +11,10 @@ import './up-next.css';
 import './playlists.css';
 const root = document.getElementById('app');
 if (!root) throw new Error('Missing TV application root');
-render(<TvApp buildInfo={__TV_BUILD_INFO__} />, root);
+render(<TvApp />, root);
 
 import './settings.css';
 import './dialog.css';
 import './about.css';
+import './launcher.css';
 import './focus.css';

@@ -13,7 +13,7 @@ export function CatalogOrder({
     const [saving, setSaving] = useState(false);
     const sort = tv.data.catalogSort[kind];
     return (
-        <label>{tr("Sort by")}<TvSelect
+        <TvSelect
                 label={tr("Sort by")}
                 focusKey="catalog-sort"
                 value={sort}
@@ -48,7 +48,6 @@ export function CatalogOrder({
                     { value: 'provider', label: tr('Provider order') },
                 ]}
             />
-        </label>
     );
 }
 export function CatalogSortNotice({ tv }: { tv: TvModel }) {

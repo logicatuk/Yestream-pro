@@ -13,15 +13,15 @@ import { usePlayerControls } from './player-controls';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useTv } from './use-tv';
 import { mainNavigation } from './navigation';
-import { Sources } from './forms';
+import { Sources, mergeCloudPlaylists } from './forms';
 import { Settings } from './settings';
 import { TvDeviceGate } from './expiry-guard';
 import {
     loadStoredTvRegistration,
     registerTvSession,
+    syncTvDevice,
     TvBootState,
 } from '@iptvnator/tv/data-access';
-import type { TvBuildInfo } from './about';
 import { Home, CatalogScreen } from './screens';
 import { Detail } from './detail';
 import { useDetailSeason } from './use-detail-season';
@@ -34,7 +34,7 @@ import { NativePlayerView } from './native-player-view';
 import { useTvRemote } from './use-tv-remote';
 import { PersonPage } from './person-page';
 import type { FilmographyMemory } from './use-filmography-search';
-export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
+export function TvApp() {
     const [bootState, setBootState] = useState<TvBootState>(() => ({
         bootView: 'loading',
         registration: loadStoredTvRegistration(),
@@ -42,7 +42,6 @@ export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
     }));
     const [dismissedBanner, setDismissedBanner] = useState(false);
     const [dismissedRestoreToast, setDismissedRestoreToast] = useState(false);
-    const [transferOpen, setTransferOpen] = useState(false);
 
     useEffect(() => {
         let mounted = true;
@@ -66,24 +65,6 @@ export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
         return <TvDeviceGate bootState={bootState} onStateChange={setBootState} />;
     }
 
-    if (transferOpen) {
-        return (
-            <TvDeviceGate
-                bootState={{
-                    bootView: 'recovery',
-                    registration: bootState.registration,
-                    playlistsLocked: false,
-                }}
-                manualTransfer
-                onCancel={() => setTransferOpen(false)}
-                onStateChange={(next) => {
-                    setTransferOpen(false);
-                    setBootState(next);
-                }}
-            />
-        );
-    }
-
     return (
         <>
             {!dismissedRestoreToast && bootState.autoRestoreNotice ? (
@@ -93,9 +74,7 @@ export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
                         type="button"
                         class="tv-conflict-dismiss"
                         onClick={() => setDismissedRestoreToast(true)}
-                    >
-                        Dismiss
-                    </button>
+                    >{tr("Dismiss")}</button>
                 </div>
             ) : null}
             {!dismissedBanner && bootState.conflictBanner ? (
@@ -105,29 +84,49 @@ export function TvApp({ buildInfo }: { buildInfo: TvBuildInfo }) {
                         type="button"
                         class="tv-conflict-dismiss"
                         onClick={() => setDismissedBanner(true)}
-                    >
-                        Dismiss
-                    </button>
+                    >{tr("Dismiss")}</button>
                 </div>
             ) : null}
             <TvWorkspace
-                buildInfo={buildInfo}
-                onOpenTransfer={() => setTransferOpen(true)}
+                registration={bootState.registration}
+                onSync={setBootState}
             />
         </>
     );
 }
 
 function TvWorkspace({
-    buildInfo,
-    onOpenTransfer,
+    registration, onSync,
 }: {
-    buildInfo: TvBuildInfo;
-    onOpenTransfer: () => void;
+    registration: TvBootState['registration'];
+    onSync: (state: TvBootState) => void;
 }) {
     const personMemory = useRef<FilmographyMemory>(new WeakMap());
     const video = useRef<HTMLVideoElement>(null);
     const tv = useTv(video);
+    const [refreshing, setRefreshing] = useState(false);
+    async function refreshHome() {
+        if (refreshing) return;
+        setRefreshing(true);
+        try {
+            if (registration?.credential) {
+                const result = await syncTvDevice(registration);
+                if (result.bootView) {
+                    onSync({ bootView: result.bootView, registration: result.registration,
+                        playlistsLocked: !!result.registration.playlistsLocked });
+                    if (result.bootView !== 'home') return;
+                    await mergeCloudPlaylists(tv, result.playlists);
+                } else {
+                    tv.setError(tr('Connection unavailable'));
+                }
+            }
+            tv.retryConnection();
+        } catch {
+            tv.setError(tr('Connection unavailable'));
+        } finally {
+            setRefreshing(false);
+        }
+    }
     const detailSeason = useDetailSeason(tv.route);
     const seriesDetails = useSeriesDetails(tv);
     const homeActions = useSourceActions(tv, seriesDetails);
@@ -197,25 +196,16 @@ function TvWorkspace({
         vod.lists,
         vod.revision
     );
-    const cinematic = r.view === 'home' || r.view === 'detail';
-    const metadata = useMetadata(
-        r.view === 'detail'
-            ? tv.selected
-            : r.view === 'home'
-                ? feature.item
-                : undefined,
-        tv.data.tmdb
-    );
-    const display = {
-        ...tv,
-        selected: r.view === 'detail' ? metadata.item : tv.selected,
-        home:
-            r.view === 'home' && metadata.item
-                ? tv.home.map((item) =>
-                    item.id === metadata.item?.id ? metadata.item : item
-                )
-                : tv.home,
-    };
+    const cinematic = r.view === 'detail';
+    const metadata = useMetadata(cinematic ? tv.selected : undefined, tv.data.tmdb);
+    const display = { ...tv, selected: cinematic ? metadata.item : tv.selected };
+    const guideRequested = useRef(false);
+    useEffect(() => {
+        if (guideRequested.current && r.view === 'live') {
+            guideRequested.current = false;
+            overlay.openGrid();
+        }
+    }, [r.view]);
     const element = video.current;
     const controls = usePlayerControls(
         tv.fullscreen,
@@ -247,19 +237,15 @@ function TvWorkspace({
                             <button
                                 autoFocus
                                 onClick={() => void tv.retryStorage()}
-                            >
-                                Retry reading saved data
-                            </button>
+                            >{tr("Retry reading saved data")}</button>
                         </>
                     ) : (
-                        <p role="status">Loading saved TV data…</p>
+                        <p role="status">{tr("Loading saved TV data…")}</p>
                     )}
                 </section>
             ) : null}
-            <aside hidden={tv.fullscreen || !tv.storageReady}>
-                <div class="wordmark">
-                    Ye<span>stream</span><small>TV EDITION</small>
-                </div>
+            {r.view !== 'home' && <aside class="tv-topbar" hidden={tv.fullscreen || !tv.storageReady}>
+                <div class="launcher-brand"><img src="yestream-bird-white.png" alt="" /><strong>Yestream</strong></div>
                 <nav aria-label="Main navigation">
                     {mainNavigation.map(([view, label]) => (
                         <button
@@ -277,34 +263,27 @@ function TvWorkspace({
                         </button>
                     ))}
                 </nav>
-                <div class="side-caption">
-                    YOUR SOURCES.
-                    <br />
-                    YOUR SCREEN.
-                </div>
-            </aside>
+            </aside>}
             <main
                 onFocusCapture={(event) => tv.rememberFocus(event.target as HTMLElement)}
                 hidden={tv.fullscreen || !tv.storageReady}
                 class={
                     cinematic
                         ? `cinematic-page ${r.view}-page`
-                        : r.view === 'settings'
+                        : r.view === 'home' ? 'home-page' : r.view === 'settings'
                             ? 'settings-page'
                             : r.view === 'movies' || r.view === 'series'
-                              ? 'catalog-page'
+                              ? 'catalog-page' : r.view === 'favorites' ? 'favorites-page'
                             : r.view === 'live'
                                 ? 'live-page'
                                 : ''
                 }
             >
                 {cinematic ? <Backdrop item={metadata.item} /> : null}
-                <PageHeader tv={tv} cancelOpening={homeActions.leave} />
+                {r.view !== 'home' && r.view !== 'live' && r.view !== 'settings' && r.view !== 'sources' && <PageHeader tv={tv} cancelOpening={homeActions.leave} />}
                 <HomeSourceStatus actions={homeActions} />
                 {metadata.failed ? (
-                    <div class="metadata-notice" role="status">
-                        TMDB is unavailable. Showing provider information.
-                        <button onClick={metadata.retry}>Retry metadata</button>
+                    <div class="metadata-notice" role="status">{tr("TMDB is unavailable. Showing provider information.")}<button onClick={metadata.retry}>{tr("Retry metadata")}</button>
                     </div>
                 ) : null}
                 {tv.error ? (
@@ -332,18 +311,20 @@ function TvWorkspace({
                 ) : null}
                 {r.view === 'home' ? (
                     <Home
-                        tv={display}
-                        feature={{ ...feature, item: metadata.item }}
-                        actions={homeActions}
-                        detailsBusy={seriesDetails.busy || homeActions.pending}
+                        refresh={refreshHome} refreshing={refreshing}
+                        mac={registration?.mac}
+                        deviceKey={registration?.key6 || registration?.deviceKey}
+                        tv={tv}
+                        guide={() => {
+                            guideRequested.current = true;
+                            tv.navigate('live');
+                        }}
                     />
                 ) : r.view === 'sources' ? (
                     <Sources tv={tv} />
                 ) : r.view === 'settings' ? (
                     <Settings
                         tv={tv}
-                        buildInfo={buildInfo}
-                        onOpenTransfer={onOpenTransfer}
                     />
                 ) : r.view === 'live' ? (
                     <Live

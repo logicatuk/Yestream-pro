@@ -202,7 +202,7 @@ export function GridGuideRows({
                     <div class="grid-loading" role="status">
                         {error || 'Loading channels…'}
                         {error ? (
-                            <button onClick={loadMore}>Retry channels</button>
+                            <button onClick={loadMore}>{tr("Retry channels")}</button>
                         ) : null}
                     </div>
                 ) : null}

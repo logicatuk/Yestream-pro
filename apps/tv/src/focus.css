@@ -130,3 +130,16 @@ button:disabled {
 .person-chip:focus small {
     color: var(--tv-muted);
 }
+
+/* Older television browsers paint CSS outlines with square corners. */
+button:focus, input:focus, select:focus, textarea:focus, summary:focus,
+.poster-card:focus .poster-art, .resume-card:focus .poster-art,
+.episode:focus .episode-frame, .person-chip:focus .person-avatar {
+    outline: none !important;
+    box-shadow: 0 0 0 2px var(--tv-bg), 0 0 0 5px var(--app-focus-ring-color) !important;
+}
+.poster-card:focus, .resume-card:focus, .episode:focus, .person-chip:focus { box-shadow: none !important; }
+.channel:focus, .live-category:focus, .grid-channel:focus, .grid-program:focus,
+.tv-picker-options button:focus, .settings-categories button:focus {
+    box-shadow: inset 0 0 0 3px var(--app-focus-ring-color) !important;
+}

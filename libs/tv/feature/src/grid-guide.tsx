@@ -60,9 +60,7 @@ export function GridGuide({ tv, close }: { tv: TvModel; close: () => void }) {
                 >
                     {categoryName} ↓
                 </button>
-                <button data-focus="grid-close" onClick={close}>
-                    Close guide ×
-                </button>
+                <button data-focus="grid-close" onClick={close}>{tr("Close guide ×")}</button>
             </header>
             {categoriesOpen ? (
                 <section class="grid-categories">
@@ -72,9 +70,7 @@ export function GridGuide({ tv, close }: { tv: TvModel; close: () => void }) {
                             setCategoriesOpen(false);
                             restoreFocus('grid-category');
                         }}
-                    >
-                        ← Back to guide
-                    </button>
+                    >{tr("← Back to guide")}</button>
                     <div class="channels">
                         <VirtualCollection
                             layout="channels"

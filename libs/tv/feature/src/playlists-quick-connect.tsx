@@ -1,3 +1,4 @@
+import { tr } from '@iptvnator/tv/ui';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import QRCode from 'qrcode';
 import {
@@ -132,7 +133,7 @@ export function PlaylistsQuickConnect({ tv }: { tv: TvModel }) {
                 ) : error ? (
                     <div class="playlists-qc-error">{error}</div>
                 ) : (
-                    <div class="playlists-qc-loading">Loading QR…</div>
+                    <div class="playlists-qc-loading">{tr("Loading QR…")}</div>
                 )}
             </div>
             {qr && (

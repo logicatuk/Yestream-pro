@@ -41,10 +41,11 @@ export async function searchSubtitles(params: SubtitleSearchParams): Promise<Onl
         const res = await fetch(url.toString(), {
             headers: { 'Accept': 'application/json' },
         });
-        if (!res.ok) return [];
+        if (!res.ok) throw new Error('Subtitle search unavailable');
 
         const data = await res.json();
-        if (!data.status || !Array.isArray(data.subtitles)) return [];
+        if (!data.status) throw new Error('Subtitle search unavailable');
+        if (!Array.isArray(data.subtitles)) return [];
 
         return data.subtitles.map((item: any, idx: number) => {
             let dl = item.url || '';
@@ -62,7 +63,7 @@ export async function searchSubtitles(params: SubtitleSearchParams): Promise<Onl
             };
         });
     } catch {
-        return [];
+        throw new Error('Subtitle search unavailable');
     }
 }
 
@@ -94,7 +95,7 @@ export async function downloadSubtitleVtt(downloadUrl: string): Promise<string |
         }
 
         if (!srtContent) return null;
-        const vtt = srtToVtt(srtContent);
+        const vtt = srtContent.trim().startsWith('WEBVTT') ? srtContent.trim() : srtToVtt(srtContent);
         return URL.createObjectURL(new Blob([vtt], { type: 'text/vtt' }));
     } catch {
         return null;

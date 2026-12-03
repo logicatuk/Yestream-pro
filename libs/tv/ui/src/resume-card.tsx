@@ -1,4 +1,4 @@
-import { Progress, mediaTitle, progressLabel } from '@iptvnator/tv/util';
+import { Progress, displayTitle, mediaTitle, progressLabel } from '@iptvnator/tv/util';
 import { TvIcon } from './icon';
 
 export function ResumeCard({
@@ -21,11 +21,10 @@ export function ResumeCard({
     const { item, seconds, duration } = progress;
     const knownDuration = Number.isFinite(duration) && duration > 0;
     return (
-        <article class="resume-entry" aria-label={mediaTitle(item)}>
+        <article class="resume-entry" aria-label={displayTitle(mediaTitle(item))}>
             <button
                 class="resume-card"
                 data-focus={focusKey ?? item.id}
-                aria-haspopup="dialog"
                 onClick={open}
             >
                 <span class="poster-art">
@@ -57,7 +56,7 @@ export function ResumeCard({
                     {item.kind !== 'live' && knownDuration ? (
                         <progress
                             class="resume-progress"
-                            aria-label={`${mediaTitle(item)}: viewing progress`}
+                            aria-label={`${displayTitle(mediaTitle(item))}: viewing progress`}
                             max={duration}
                             value={
                                 !progress.reset && Number.isFinite(seconds)
@@ -67,11 +66,11 @@ export function ResumeCard({
                         />
                     ) : null}
                 </span>
-                <strong>{mediaTitle(item)}</strong>
+                <strong>{displayTitle(mediaTitle(item))}</strong>
                 {item.kind === 'episode' ? (
                     <span class="muted resume-episode">
                         S{item.season ?? 1} · E{item.episode ?? 1} ·{' '}
-                        {item.title}
+                        {displayTitle(item.title)}
                     </span>
                 ) : null}
                 {sourceName ? <span class="muted">{sourceName}</span> : null}
@@ -89,7 +88,7 @@ export function ResumeCard({
                         })}
                     </time>
                 ) : null}
-                <span class="resume-action">Options</span>
+                
             </button>
         </article>
     );

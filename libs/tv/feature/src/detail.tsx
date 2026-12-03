@@ -136,9 +136,7 @@ export function Detail({
                             <button
                                 data-focus="detail-start-over"
                                 onClick={() => tv.startOver(item)}
-                            >
-                                ↺ Start over
-                            </button>
+                            >{tr("↺ Start over")}</button>
                         ) : null}
                         <button
                             class="tv-toggle"
@@ -175,9 +173,7 @@ export function Detail({
                 <section class="detail-episodes">
                     <div class="section-title">
                         <h2>{tr("Episodes")}</h2>
-                        <label>
-                            Season
-                            <TvSelect
+                        <label>{tr("Season")}<TvSelect
                                 label="Season"
                                 value={String(currentSeason)}
                                 options={seasons.map((s) => ({
@@ -191,12 +187,8 @@ export function Detail({
                         </label>
                     </div>
                     {metadata.failed ? (
-                        <p role="status" class="metadata-notice">
-                            Episode metadata is unavailable. Showing provider
-                            episodes.{' '}
-                            <button onClick={metadata.retry}>
-                                Retry episode metadata
-                            </button>
+                        <p role="status" class="metadata-notice">{tr("Episode metadata is unavailable. Showing provider episodes.")}{' '}
+                            <button onClick={metadata.retry}>{tr("Retry episode metadata")}</button>
                         </p>
                     ) : null}
                     {episodes.length ? (
@@ -212,9 +204,7 @@ export function Detail({
                         />
                     ) : null}
                     {!tv.busy && !episodes.length ? (
-                        <Empty>
-                            No episodes were supplied for this series.
-                        </Empty>
+                        <Empty>{tr("No episodes were supplied for this series.")}</Empty>
                     ) : null}
                 </section>
             ) : null}

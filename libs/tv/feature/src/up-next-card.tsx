@@ -1,3 +1,4 @@
+import { tr } from '@iptvnator/tv/ui';
 import {
     useEffect,
     useLayoutEffect,
@@ -310,8 +311,7 @@ export function UpNextCard({
                 </span>
             )}
             <span class="tv-up-next__meta">
-                <span class="tv-up-next__eyebrow">
-                    Up next · {code}
+                <span class="tv-up-next__eyebrow">{tr("Up next ·")}{code}
                     {card.countdown ? (
                         <>
                             {' '}
@@ -347,9 +347,7 @@ export function UpNextCard({
                 {collapsed ? null : (
                     <>
                         <span class="tv-up-next__title">{card.next.title}</span>
-                        <span class="tv-up-next__hint">
-                            OK to play · Back to hide
-                        </span>
+                        <span class="tv-up-next__hint">{tr("OK to play · Back to hide")}</span>
                     </>
                 )}
             </span>

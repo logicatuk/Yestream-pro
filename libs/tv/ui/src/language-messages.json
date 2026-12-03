@@ -264,10 +264,10 @@
     "Verifica…"
   ],
   "Dismiss": [
-    "Masquer",
-    "Ocultar",
-    "إخفاء",
-    "Nascondi"
+    "Fermer",
+    "Descartar",
+    "إغلاق",
+    "Chiudi"
   ],
   "Now": [
     "Maintenant",
@@ -838,5 +838,671 @@
     "URL directa",
     "رابط مباشر",
     "URL diretto"
+  ],
+  "Device and playlist": [
+    "Appareil et liste",
+    "Dispositivo y lista",
+    "الجهاز وقائمة التشغيل",
+    "Dispositivo e playlist"
+  ],
+  "MAC address": [
+    "Adresse MAC",
+    "Dirección MAC",
+    "عنوان MAC",
+    "Indirizzo MAC"
+  ],
+  "Device key": [
+    "Clé de l’appareil",
+    "Clave del dispositivo",
+    "مفتاح الجهاز",
+    "Chiave dispositivo"
+  ],
+  "Account state": [
+    "État du compte",
+    "Estado de la cuenta",
+    "حالة الحساب",
+    "Stato account"
+  ],
+  "Account expiry": [
+    "Expiration du compte",
+    "Vencimiento de la cuenta",
+    "انتهاء الحساب",
+    "Scadenza account"
+  ],
+  "Playlist name": [
+    "Nom de la liste",
+    "Nombre de la lista",
+    "اسم قائمة التشغيل",
+    "Nome playlist"
+  ],
+  "Playlist expiry": [
+    "Expiration de la liste",
+    "Vencimiento de la lista",
+    "انتهاء قائمة التشغيل",
+    "Scadenza playlist"
+  ],
+  "Lock my device": [
+    "Verrouiller mon appareil",
+    "Bloquear mi dispositivo",
+    "قفل جهازي",
+    "Blocca il mio dispositivo"
+  ],
+  "ON: Reinstalling requires your MAC address and device key.": [
+    "Activé : après réinstallation, saisissez l’adresse MAC et la clé.",
+    "Activado: al reinstalar se necesitan la dirección MAC y la clave.",
+    "مفعّل: بعد إعادة التثبيت يلزم عنوان MAC ومفتاح الجهاز.",
+    "Attivo: dopo la reinstallazione servono indirizzo MAC e chiave."
+  ],
+  "OFF (Default): Reinstalling restores playlists automatically.": [
+    "Désactivé (par défaut) : les listes sont restaurées automatiquement après réinstallation.",
+    "Desactivado (predeterminado): las listas se restauran automáticamente al reinstalar.",
+    "متوقف (افتراضي): تُستعاد القوائم تلقائيًا بعد إعادة التثبيت.",
+    "Disattivato (predefinito): le playlist vengono ripristinate automaticamente dopo la reinstallazione."
+  ],
+  "Turn off": [
+    "Désactiver",
+    "Desactivar",
+    "إيقاف",
+    "Disattiva"
+  ],
+  "Turn on": [
+    "Activer",
+    "Activar",
+    "تشغيل",
+    "Attiva"
+  ],
+  "Saving…": [
+    "Enregistrement…",
+    "Guardando…",
+    "جارٍ الحفظ…",
+    "Salvataggio…"
+  ],
+  "Save settings": [
+    "Enregistrer",
+    "Guardar ajustes",
+    "حفظ الإعدادات",
+    "Salva impostazioni"
+  ],
+  "Could not update device lock.": [
+    "Impossible de modifier le verrouillage.",
+    "No se pudo actualizar el bloqueo.",
+    "تعذّر تحديث قفل الجهاز.",
+    "Impossibile aggiornare il blocco."
+  ],
+  "Use the arrows to move, OK to select and Back to return.": [
+    "Naviguez avec les flèches, sélectionnez avec OK et revenez avec Retour.",
+    "Usa las flechas para moverte, OK para seleccionar y Atrás para volver.",
+    "استخدم الأسهم للتنقل وموافق للاختيار ورجوع للعودة.",
+    "Usa le frecce per spostarti, OK per selezionare e Indietro per tornare."
+  ],
+  "Press OK to preview a channel. Press OK again for fullscreen.": [
+    "Appuyez sur OK pour prévisualiser une chaîne. Appuyez à nouveau pour le plein écran.",
+    "Pulsa OK para previsualizar un canal. Pulsa otra vez para verlo a pantalla completa.",
+    "اضغط موافق لمعاينة القناة ومرة أخرى لملء الشاشة.",
+    "Premi OK per l’anteprima del canale e di nuovo per lo schermo intero."
+  ],
+  "Change playlist": [
+    "Changer de liste",
+    "Cambiar de lista",
+    "تغيير القائمة",
+    "Cambia playlist"
+  ],
+  "Checking device license…": [
+    "Vérification de la licence…",
+    "Verificando licencia…",
+    "جارٍ التحقق من الترخيص…",
+    "Verifica della licenza…"
+  ],
+  "Choose a playlist": [
+    "Choisir une liste",
+    "Elegir una lista",
+    "اختر قائمة",
+    "Scegli una playlist"
+  ],
+  "Connection unavailable": [
+    "Connexion indisponible",
+    "Conexión no disponible",
+    "الاتصال غير متاح",
+    "Connessione non disponibile"
+  ],
+  "Current playlist": [
+    "Liste actuelle",
+    "Lista actual",
+    "القائمة الحالية",
+    "Playlist attuale"
+  ],
+  "Expires on": [
+    "Expire le",
+    "Vence el",
+    "ينتهي في",
+    "Scade il"
+  ],
+  "Grid": [
+    "Grille",
+    "Cuadrícula",
+    "شبكة",
+    "Griglia"
+  ],
+  "Guide view": [
+    "Vue du guide",
+    "Vista de la guía",
+    "عرض الدليل",
+    "Vista guida"
+  ],
+  "List": [
+    "Liste",
+    "Lista",
+    "قائمة",
+    "Elenco"
+  ],
+  "Load more channels": [
+    "Afficher plus de chaînes",
+    "Cargar más canales",
+    "تحميل المزيد من القنوات",
+    "Carica altri canali"
+  ],
+  "Next episode": [
+    "Épisode suivant",
+    "Siguiente episodio",
+    "الحلقة التالية",
+    "Episodio successivo"
+  ],
+  "Playlist access is locked": [
+    "Accès à la liste verrouillé",
+    "Acceso a la lista bloqueado",
+    "الوصول إلى القائمة مقفل",
+    "Accesso alla playlist bloccato"
+  ],
+  "Playlist expiry unavailable": [
+    "Expiration de la liste inconnue",
+    "Vencimiento de la lista desconocido",
+    "تاريخ انتهاء القائمة غير متاح",
+    "Scadenza playlist non disponibile"
+  ],
+  "Refresh playlist": [
+    "Actualiser la liste",
+    "Actualizar lista",
+    "تحديث القائمة",
+    "Aggiorna playlist"
+  ],
+  "Scan to manage your playlists.": [
+    "Scannez pour gérer vos listes.",
+    "Escanea para gestionar tus listas.",
+    "امسح الرمز لإدارة قوائمك.",
+    "Scansiona per gestire le playlist."
+  ],
+  "Try again": [
+    "Réessayer",
+    "Reintentar",
+    "أعد المحاولة",
+    "Riprova"
+  ],
+  "Cinema": [
+    "Cinéma",
+    "Cine",
+    "سينما",
+    "Cinema"
+  ],
+  "Showcase": [
+    "Vitrine",
+    "Vitrina",
+    "واجهة العرض",
+    "Vetrina"
+  ],
+  "Choose how titles appear on Home.": [
+    "Choisissez la présentation des titres sur l’accueil.",
+    "Elige cómo mostrar los títulos en Inicio.",
+    "اختر طريقة عرض العناوين في الرئيسية.",
+    "Scegli come mostrare i titoli nella Home."
+  ],
+  "Show programme information supplied by your TV provider.": [
+    "Afficher les programmes fournis par votre opérateur.",
+    "Mostrar los programas del proveedor.",
+    "عرض معلومات البرامج التي يوفّرها المزوّد.",
+    "Mostra i programmi forniti dal gestore."
+  ],
+  "Show provider programme guide": [
+    "Afficher le guide du fournisseur",
+    "Mostrar la guía del proveedor",
+    "عرض دليل المزوّد",
+    "Mostra la guida del gestore"
+  ],
+  "When an episode ends, the next one plays. The Up next card shows it shortly before the end.": [
+    "L’épisode suivant démarre automatiquement et s’affiche avant la fin.",
+    "El siguiente episodio se muestra antes del final y se reproduce automáticamente.",
+    "تظهر بطاقة الحلقة التالية قبل النهاية ثم تُشغّل تلقائيًا.",
+    "Il prossimo episodio appare poco prima della fine e parte automaticamente."
+  ],
+  "\"Up next\" card": [
+    "Carte « À suivre »",
+    "Tarjeta « A continuación »",
+    "بطاقة «التالي»",
+    "Scheda «A seguire»"
+  ],
+  "Close guide ×": [
+    "Fermer le guide ×",
+    "Cerrar guía ×",
+    "إغلاق الدليل ×",
+    "Chiudi guida ×"
+  ],
+  "← Back to guide": [
+    "← Retour au guide",
+    "← Volver a la guía",
+    "العودة إلى الدليل",
+    "← Torna alla guida"
+  ],
+  "Fullscreen ↗": [
+    "Plein écran ↗",
+    "Pantalla completa ↗",
+    "ملء الشاشة ↗",
+    "Schermo intero ↗"
+  ],
+  "Expand guide ↗": [
+    "Agrandir le guide ↗",
+    "Ampliar guía ↗",
+    "توسيع الدليل ↗",
+    "Espandi guida ↗"
+  ],
+  "Retry channels": [
+    "Recharger les chaînes",
+    "Reintentar canales",
+    "إعادة تحميل القنوات",
+    "Ricarica canali"
+  ],
+  "Open your phone’s camera": [
+    "Ouvrez l’appareil photo du téléphone",
+    "Abre la cámara del teléfono",
+    "افتح كاميرا الهاتف",
+    "Apri la fotocamera del telefono"
+  ],
+  "Filter options": [
+    "Filtrer les options",
+    "Filtrar opciones",
+    "تصفية الخيارات",
+    "Filtra opzioni"
+  ],
+  "No matching options. Try another search.": [
+    "Aucune option trouvée. Essayez une autre recherche.",
+    "Sin coincidencias. Prueba otra búsqueda.",
+    "لا توجد خيارات مطابقة. جرّب بحثًا آخر.",
+    "Nessuna opzione trovata. Prova un’altra ricerca."
+  ],
+  "Scan the QR code to add a playlist from your phone.": [
+    "Scannez le code QR pour ajouter une liste depuis votre téléphone.",
+    "Escanea el QR para añadir una lista desde el teléfono.",
+    "امسح الرمز لإضافة قائمة من هاتفك.",
+    "Scansiona il QR per aggiungere una playlist dal telefono."
+  ],
+  "No playlists connected yet.": [
+    "Aucune liste connectée.",
+    "Todavía no hay listas conectadas.",
+    "لا توجد قوائم متصلة بعد.",
+    "Nessuna playlist collegata."
+  ],
+  "● ACTIVE": [
+    "● ACTIVE",
+    "● ACTIVA",
+    "● نشطة",
+    "● ATTIVA"
+  ],
+  "Retry reading saved data": [
+    "Relire les données",
+    "Volver a leer los datos",
+    "إعادة قراءة البيانات",
+    "Rileggi dati salvati"
+  ],
+  "Loading saved TV data…": [
+    "Chargement des données…",
+    "Cargando datos…",
+    "جارٍ تحميل البيانات…",
+    "Caricamento dati…"
+  ],
+  "TMDB is unavailable. Showing provider information.": [
+    "TMDB indisponible. Affichage des informations du fournisseur.",
+    "TMDB no disponible. Se muestra información del proveedor.",
+    "TMDB غير متاح. تُعرض معلومات المزوّد.",
+    "TMDB non disponibile. Vengono mostrate le informazioni del gestore."
+  ],
+  "Retry metadata": [
+    "Recharger les informations",
+    "Reintentar información",
+    "إعادة تحميل المعلومات",
+    "Ricarica informazioni"
+  ],
+  "↺ Start over": [
+    "↺ Recommencer",
+    "↺ Volver al inicio",
+    "↺ البدء من جديد",
+    "↺ Ricomincia"
+  ],
+  "Season": [
+    "Saison",
+    "Temporada",
+    "الموسم",
+    "Stagione"
+  ],
+  "Episode metadata is unavailable. Showing provider episodes.": [
+    "Informations indisponibles. Affichage des épisodes du fournisseur.",
+    "Información no disponible. Se muestran los episodios del proveedor.",
+    "المعلومات غير متاحة. تُعرض حلقات المزوّد.",
+    "Informazioni non disponibili. Sono mostrati gli episodi del gestore."
+  ],
+  "Retry episode metadata": [
+    "Recharger les informations des épisodes",
+    "Reintentar datos de episodios",
+    "إعادة تحميل بيانات الحلقات",
+    "Ricarica dati episodi"
+  ],
+  "No episodes were supplied for this series.": [
+    "Aucun épisode fourni pour cette série.",
+    "No hay episodios para esta serie.",
+    "لا توجد حلقات لهذا المسلسل.",
+    "Nessun episodio disponibile per questa serie."
+  ],
+  "No favorites in this playlist.": [
+    "Aucun favori dans cette liste.",
+    "No hay favoritos en esta lista.",
+    "لا توجد مفضلات في هذه القائمة.",
+    "Nessun preferito in questa playlist."
+  ],
+  "Show all playlists": [
+    "Afficher toutes les listes",
+    "Mostrar todas las listas",
+    "عرض كل القوائم",
+    "Mostra tutte le playlist"
+  ],
+  "−1 day": [
+    "−1 jour",
+    "−1 día",
+    "اليوم السابق",
+    "−1 giorno"
+  ],
+  "+1 day": [
+    "+1 jour",
+    "+1 día",
+    "اليوم التالي",
+    "+1 giorno"
+  ],
+  "← Earlier": [
+    "← Plus tôt",
+    "← Anterior",
+    "السابق",
+    "← Prima"
+  ],
+  "Later →": [
+    "Plus tard →",
+    "Después →",
+    "التالي",
+    "Dopo →"
+  ],
+  "Opening channel…": [
+    "Ouverture de la chaîne…",
+    "Abriendo canal…",
+    "جارٍ فتح القناة…",
+    "Apertura canale…"
+  ],
+  "Watch live ▶": [
+    "Regarder en direct ▶",
+    "Ver en directo ▶",
+    "مشاهدة مباشرة ▶",
+    "Guarda in diretta ▶"
+  ],
+  "Back to programmes ↑": [
+    "Retour aux programmes ↑",
+    "Volver a programas ↑",
+    "العودة إلى البرامج ↑",
+    "Torna ai programmi ↑"
+  ],
+  "Opening the title…": [
+    "Ouverture du titre…",
+    "Abriendo título…",
+    "جارٍ فتح العنوان…",
+    "Apertura titolo…"
+  ],
+  "Cancel opening title": [
+    "Annuler l’ouverture",
+    "Cancelar apertura",
+    "إلغاء الفتح",
+    "Annulla apertura"
+  ],
+  "Close ×": [
+    "Fermer ×",
+    "Cerrar ×",
+    "إغلاق ×",
+    "Chiudi ×"
+  ],
+  "Programme": [
+    "Programme",
+    "Programa",
+    "البرنامج",
+    "Programma"
+  ],
+  "Retry playback": [
+    "Réessayer la lecture",
+    "Reintentar reproducción",
+    "إعادة محاولة التشغيل",
+    "Riprova riproduzione"
+  ],
+  "Episode finished.": [
+    "Épisode terminé.",
+    "Episodio finalizado.",
+    "انتهت الحلقة.",
+    "Episodio terminato."
+  ],
+  "Previous channel ·": [
+    "Chaîne précédente ·",
+    "Canal anterior ·",
+    "القناة السابقة ·",
+    "Canale precedente ·"
+  ],
+  "Next episode ·": [
+    "Épisode suivant ·",
+    "Siguiente episodio ·",
+    "الحلقة التالية ·",
+    "Episodio successivo ·"
+  ],
+  "Retry next episode": [
+    "Réessayer l’épisode suivant",
+    "Reintentar siguiente episodio",
+    "إعادة تشغيل الحلقة التالية",
+    "Riprova episodio successivo"
+  ],
+  "Go to playlist": [
+    "Ouvrir la liste",
+    "Ir a la lista",
+    "انتقل إلى القائمة",
+    "Vai alla playlist"
+  ],
+  "Restoring saved position…": [
+    "Reprise en cours…",
+    "Restaurando posición…",
+    "جارٍ استعادة موضع التشغيل…",
+    "Ripristino posizione…"
+  ],
+  "Subtitles & Captions": [
+    "Sous-titres",
+    "Subtítulos",
+    "الترجمة النصية",
+    "Sottotitoli"
+  ],
+  "Sync Offset:": [
+    "Décalage",
+    "Desfase",
+    "فرق التوقيت",
+    "Sincronizzazione"
+  ],
+  "Off (No Subtitles)": [
+    "Désactivés",
+    "Sin subtítulos",
+    "بدون ترجمة",
+    "Senza sottotitoli"
+  ],
+  "Searching SubDL online database…": [
+    "Recherche sur SubDL…",
+    "Buscando en SubDL…",
+    "جارٍ البحث في SubDL…",
+    "Ricerca su SubDL…"
+  ],
+  "Downloading & syncing subtitle…": [
+    "Téléchargement et synchronisation…",
+    "Descargando y sincronizando…",
+    "جارٍ تنزيل الترجمة ومزامنتها…",
+    "Download e sincronizzazione…"
+  ],
+  "No online subtitles found for this title.": [
+    "Aucun sous-titre trouvé.",
+    "No se encontraron subtítulos.",
+    "لم يُعثر على ترجمة لهذا العنوان.",
+    "Nessun sottotitolo trovato."
+  ],
+  "FILMS & SERIES": [
+    "FILMS ET SÉRIES",
+    "PELÍCULAS Y SERIES",
+    "الأفلام والمسلسلات",
+    "FILM E SERIE"
+  ],
+  "Loading filmography…": [
+    "Chargement de la filmographie…",
+    "Cargando filmografía…",
+    "جارٍ تحميل الأعمال…",
+    "Caricamento filmografia…"
+  ],
+  "Filmography is unavailable.": [
+    "Filmographie indisponible.",
+    "Filmografía no disponible.",
+    "قائمة الأعمال غير متاحة.",
+    "Filmografia non disponibile."
+  ],
+  "Retry filmography": [
+    "Recharger la filmographie",
+    "Reintentar filmografía",
+    "إعادة تحميل الأعمال",
+    "Ricarica filmografia"
+  ],
+  "Filmography": [
+    "Filmographie",
+    "Filmografía",
+    "قائمة الأعمال",
+    "Filmografia"
+  ],
+  "Choose a title to find it in this portal": [
+    "Sélectionnez un titre à rechercher",
+    "Elige un título para buscarlo",
+    "اختر عنوانًا للبحث عنه",
+    "Scegli un titolo da cercare"
+  ],
+  "Cancel search": [
+    "Annuler la recherche",
+    "Cancelar búsqueda",
+    "إلغاء البحث",
+    "Annulla ricerca"
+  ],
+  "Retry portal search": [
+    "Relancer la recherche",
+    "Reintentar búsqueda",
+    "إعادة البحث",
+    "Riprova ricerca"
+  ],
+  "No filmography is available for this person.": [
+    "Aucune filmographie disponible.",
+    "No hay filmografía disponible.",
+    "لا تتوفر قائمة أعمال لهذا الشخص.",
+    "Nessuna filmografia disponibile."
+  ],
+  "Close programme ×": [
+    "Fermer le programme ×",
+    "Cerrar programa ×",
+    "إغلاق البرنامج ×",
+    "Chiudi programma ×"
+  ],
+  "Up next ·": [
+    "À suivre ·",
+    "A continuación ·",
+    "التالي ·",
+    "A seguire ·"
+  ],
+  "OK to play · Back to hide": [
+    "OK pour lire · Retour pour masquer",
+    "OK para reproducir · Atrás para ocultar",
+    "موافق للتشغيل · رجوع للإخفاء",
+    "OK per riprodurre · Indietro per nascondere"
+  ],
+  "✓ Watched": [
+    "✓ Vu",
+    "✓ Visto",
+    "✓ تمت المشاهدة",
+    "✓ Visto"
+  ],
+  "Start over": [
+    "Recommencer",
+    "Volver al inicio",
+    "بدء من جديد",
+    "Ricomincia"
+  ],
+  "Read full description": [
+    "Lire la description complète",
+    "Leer descripción completa",
+    "قراءة الوصف الكامل",
+    "Leggi descrizione completa"
+  ],
+  "result": [
+    "résultat",
+    "resultado",
+    "نتيجة",
+    "risultato"
+  ],
+  "results": [
+    "résultats",
+    "resultados",
+    "نتائج",
+    "risultati"
+  ],
+  "title": [
+    "titre",
+    "título",
+    "عنوان",
+    "titolo"
+  ],
+  "titles": [
+    "titres",
+    "títulos",
+    "عناوين",
+    "titoli"
+  ],
+  "channel": [
+    "chaîne",
+    "canal",
+    "قناة",
+    "canale"
+  ],
+  "channels": [
+    "chaînes",
+    "canales",
+    "قنوات",
+    "canali"
+  ],
+  "Search channels": [
+    "Rechercher des chaînes",
+    "Buscar canales",
+    "بحث في القنوات",
+    "Cerca canali"
+  ],
+  "Subtitle search unavailable": [
+    "Recherche de sous-titres indisponible",
+    "Búsqueda de subtítulos no disponible",
+    "البحث عن الترجمة غير متاح",
+    "Ricerca sottotitoli non disponibile"
+  ],
+  "Subtitle download failed": [
+    "Échec du téléchargement",
+    "Error al descargar los subtítulos",
+    "تعذّر تنزيل الترجمة",
+    "Download sottotitoli non riuscito"
+  ],
+  "Subtitles": [
+    "Sous-titres",
+    "Subtítulos",
+    "الترجمة",
+    "Sottotitoli"
   ]
 }

@@ -1,5 +1,10 @@
 import type { Media, UserData } from './index';
 
+export function displayTitle(title: string) {
+    return title.replace(/^[A-Z]{2,4}\s*[★✪]\s*/, '')
+        .replace(/(?:\s*\[(?:HD|FHD|UHD|4K|1080p|720p)\])+$/i, '').trim() || title;
+}
+
 export const mediaTitle = (item: Media) =>
     item.kind === 'episode' ? item.seriesTitle || item.title : item.title;
 

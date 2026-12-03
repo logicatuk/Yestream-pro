@@ -7,17 +7,12 @@ import {
     useSettingsNavigation,
 } from './settings-navigation';
 import type { TvModel } from './use-tv';
-import { About, type TvBuildInfo } from './about';
 import { TvAccountDetails } from './account-details';
 
 export function Settings({
     tv,
-    buildInfo,
-    onOpenTransfer,
 }: {
     tv: TvModel;
-    buildInfo: TvBuildInfo;
-    onOpenTransfer?: () => void;
 }) {
     const memory = useRef<SettingsMemory>({
         category: settingsCategories[0][0],
@@ -32,9 +27,6 @@ export function Settings({
             onFocusCapture={navigation.onFocus}
             onKeyDown={navigation.onKeyDown}
         >
-            <div class="settings-toolbar">
-                <p class="muted">{tr("Choose a category to adjust settings.")}</p>
-            </div>
             <div class="settings-workspace">
                 <div
                     class="settings-categories"
@@ -73,7 +65,7 @@ export function Settings({
                         }}
                     >
                         {id === 'account' ? (
-                            <TvAccountDetails tv={tv} onOpenTransfer={onOpenTransfer} />
+                            <TvAccountDetails tv={tv} />
                         ) : id === 'appearance' ? (
                             <SettingsPreferences
                                 tv={tv}
@@ -89,31 +81,11 @@ export function Settings({
                                 tv={tv}
                                 category="playback"
                             />
-                        ) : id === 'about' ? (
-                            <About build={buildInfo} />
                         ) : (
                             <>
                                 <h2>{tr("Your remote")}</h2>
-                                <p class="muted">
-                                    Arrows move focus. OK selects. Back returns
-                                    to categories, then to your last title.
-                                </p>
-                                <p class="muted">
-                                    Right or OK opens a category. Left returns
-                                    to categories. Text fields keep Left / Right
-                                    for the caret; Up / Down leaves the field.
-                                    Select lists keep Up / Down for choices.
-                                </p>
-                                <p class="muted">
-                                    Live: first OK starts preview; OK again
-                                    opens fullscreen. Playback: Play / Pause,
-                                    Rewind and Fast Forward are supported.
-                                </p>
-                                <p class="muted">
-                                    Favorites and viewing progress stay on this
-                                    TV. Native media compatibility must be
-                                    checked on your device.
-                                </p>
+                                <p class="muted">{tr('Use the arrows to move, OK to select and Back to return.')}</p>
+                                <p class="muted">{tr('Press OK to preview a channel. Press OK again for fullscreen.')}</p>
                             </>
                         )}
                     </div>

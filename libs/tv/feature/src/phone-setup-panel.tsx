@@ -1,3 +1,4 @@
+import { tr } from '@iptvnator/tv/ui';
 import { isBackKey } from '@iptvnator/tv/util';
 import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
@@ -105,7 +106,7 @@ export function PhoneInstructions({
                 alt="Scan this QR code to set up your TV from your phone"
             />
             <div>
-                <h3>Open your phone’s camera</h3>
+                <h3>{tr("Open your phone’s camera")}</h3>
                 <p>Keep your phone on the same home network.</p>
                 <p class="muted" role="status">
                     Waiting for your phone · {Math.floor(remaining / 60)}:
