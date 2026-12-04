@@ -2,6 +2,7 @@
     <interface>
         <field id="kind" type="string" />
         <function name="openPage" />
+        <function name="invalidateCatalog" />
         <function name="leavePage" />
     </interface>
     <children>
@@ -9,6 +10,7 @@
         <Label id="heading" translation="[72,45]" width="1710" font="font:LargeBoldSystemFont" />
         <Label id="notice" translation="[72,118]" width="1740" color="0x9FBCD3FF" />
         <LabelList id="list" translation="[72,196]" itemSize="[970,72]" numRows="10" />
+        <MarkupGrid id="grid" translation="[72,178]" itemComponentName="CatalogPoster" itemSize="[248,355]" itemSpacing="[42,32]" numColumns="6" numRows="2" visible="false" />
         <Poster id="art" translation="[1160,180]" width="370" height="460" loadDisplayMode="scaleToFit" />
         <Label id="summary" translation="[1100,666]" width="690" height="245" wrap="true" vertAlign="top" color="0xD6E3EDFF" />
         <Video id="video" width="1920" height="1080" translation="[0,-90]" visible="false" />

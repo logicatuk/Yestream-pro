@@ -65,6 +65,7 @@ export class ProviderTransport {
         const timer = setTimeout(cancel, 35000);
         try {
             const response = await fetch(url, {
+                cache: 'no-store',
                 ...init,
                 signal: controller.signal,
                 redirect: 'error',
@@ -133,7 +134,7 @@ export class ProviderTransport {
             base = base.replace(/\/+(?:player_api|get|panel_api)\.php.*$/i, '').replace(/\/+$/, '');
             const url = new URL(`${base}/player_api.php`);
             Object.keys(params).forEach((k) => url.searchParams.set(k, String(params[k])));
-            const res = await fetch(url.href, { signal });
+            const res = await fetch(url.href, { signal, cache: 'no-store' });
             if (!res.ok) {
                 throw new ProviderRequestError(res.status, true);
             }
@@ -141,7 +142,7 @@ export class ProviderTransport {
             return json?.payload !== undefined ? json.payload : json;
         }
         if (route === 'parse') {
-            const res = await fetch(endpoint, { signal });
+            const res = await fetch(endpoint, { signal, cache: 'no-store' });
             if (!res.ok) {
                 throw new ProviderRequestError(res.status, true);
             }

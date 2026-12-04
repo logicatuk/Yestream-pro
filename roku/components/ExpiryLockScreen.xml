@@ -87,6 +87,7 @@
 
     <script type="text/brightscript" uri="pkg:/source/sha256.brs" />
     <script type="text/brightscript" uri="pkg:/source/device-identity.brs" />
+    <script type="text/brightscript" uri="pkg:/source/config.brs" />
     <script type="text/brightscript" uri="pkg:/source/qrcode.brs" />
     <script type="text/brightscript" uri="pkg:/components/ExpiryLockScreen.brs" />
 </component>

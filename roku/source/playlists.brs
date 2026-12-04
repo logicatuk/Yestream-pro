@@ -115,3 +115,13 @@ function loadPlaylistsFromRegistry() as object
     end if
     return []
 end function
+
+function activePlaylist(sources as object) as dynamic
+    if sources.count() = 0 then return invalid
+    section = CreateObject("roRegistrySection", "yestream_playlists")
+    selected = section.read("active_id")
+    for each source in sources
+        if source.id <> invalid and source.id.toStr() = selected then return source
+    end for
+    return sources[0]
+end function

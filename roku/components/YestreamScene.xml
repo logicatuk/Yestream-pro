@@ -12,7 +12,7 @@
         <Rectangle id="background" width="1920" height="1080" color="#060A13" />
 
         <!-- Navigation Bar -->
-        <TopNavigationBar id="topNav" translation="[0, 0]" />
+        <TopNavigationBar id="topNav" visible="false" translation="[0, 0]" />
 
         <!-- Screens Container -->
         <Group id="screensContainer" translation="[0, 90]">
@@ -20,6 +20,8 @@
             <MediaBrowser kind="live" id="liveTvScreen" visible="false" />
             <MediaBrowser kind="movie" id="movieScreen" visible="false" />
             <MediaBrowser kind="series" id="seriesScreen" visible="false" />
+            <MediaBrowser kind="favorites" id="favoritesScreen" visible="false" />
+            <MediaBrowser kind="history" id="historyScreen" visible="false" />
             <EPGScreen id="epgScreen" visible="false" />
             <PlaylistsScreen id="playlistsScreen" visible="false" />
             <SettingsScreen id="settingsScreen" visible="false" />
@@ -29,6 +31,7 @@
         <ExpiryLockScreen id="expiryLockScreen" visible="false" />
     </children>
 
+    <script type="text/brightscript" uri="pkg:/source/playlists.brs" />
     <script type="text/brightscript" uri="pkg:/source/config.brs" />
     <script type="text/brightscript" uri="pkg:/source/device-identity.brs" />
     <script type="text/brightscript" uri="pkg:/source/cloud-api.brs" />

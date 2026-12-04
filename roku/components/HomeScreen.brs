@@ -16,23 +16,19 @@ sub init()
         m.top.findNode("card2Bg"),
         m.top.findNode("card3Bg")
     ]
-    m.cardActions = [
-        m.top.findNode("card0Action"),
-        m.top.findNode("card1Action"),
-        m.top.findNode("card2Action"),
-        m.top.findNode("card3Action")
-    ]
 
     ' Button nodes
     m.btnBgs = [
         m.top.findNode("btn0Bg"),
         m.top.findNode("btn1Bg"),
-        m.top.findNode("btn2Bg")
+        m.top.findNode("btn2Bg"),
+        m.top.findNode("btn3Bg")
     ]
     m.btnTexts = [
         m.top.findNode("btn0Text"),
         m.top.findNode("btn1Text"),
-        m.top.findNode("btn2Text")
+        m.top.findNode("btn2Text"),
+        m.top.findNode("btn3Text")
     ]
 
     ' Navigation focus state: "cards" or "buttons"
@@ -45,13 +41,17 @@ end sub
 
 sub updateDeviceInfo()
     if m.top.macAddress <> invalid and m.top.macAddress <> ""
-        m.macFooter.text = "MAC ADDRESS : " + m.top.macAddress
+        m.macFooter.text = "MAC  " + m.top.macAddress + "     Device key  " + m.top.getScene().deviceKey
     end if
 
+    sources = loadPlaylistsFromRegistry()
+    source = activePlaylist(sources)
+    m.top.activePlaylistName = ""
+    if source <> invalid then m.top.activePlaylistName = source.name
     if m.top.activePlaylistName <> invalid and m.top.activePlaylistName <> ""
-        m.playlistLabel.text = "Active Playlist : " + m.top.activePlaylistName
+        m.playlistLabel.text = "Current playlist · " + m.top.activePlaylistName
     else
-        m.playlistLabel.text = "Active Playlist : None"
+        m.playlistLabel.text = "Current playlist · None"
     end if
 
     if m.top.planText <> invalid and m.top.planText <> ""
@@ -66,18 +66,16 @@ sub updateFocusVisuals()
         m.cardGlows[i].visible = isCardFocused
         if isCardFocused
             m.cardBgs[i].color = "#1E293B"
-            m.cardActions[i].visible = true
         else
             m.cardBgs[i].color = "#0F172A"
-            m.cardActions[i].visible = false
         end if
     end for
 
     ' Update 3 Buttons
-    for b = 0 to 2
+    for b = 0 to 3
         isBtnFocused = (m.focusSection = "buttons" and m.focusedBtn = b)
         if isBtnFocused
-            m.btnBgs[b].color = "#38BDF8"
+            m.btnBgs[b].color = "#8EB9FF"
             m.btnTexts[b].color = "#020617"
         else
             m.btnBgs[b].color = "#1E293B"
@@ -115,8 +113,6 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
             updateFocusVisuals()
             handled = true
         else if key = "up"
-            ' Allow parent scene to move focus up to TopNavigationBar
-            m.top.selectedAction = "focusNav"
             handled = true
         else if key = "OK"
             if m.focusedCard = 0
@@ -139,7 +135,7 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
                 handled = true
             end if
         else if key = "right"
-            if m.focusedBtn < 2
+            if m.focusedBtn < 3
                 m.focusedBtn = m.focusedBtn + 1
                 updateFocusVisuals()
                 handled = true
@@ -162,6 +158,8 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
                 m.top.selectedAction = "playlists"
             else if m.focusedBtn = 2
                 m.top.selectedAction = "settings"
+            else if m.focusedBtn = 3
+                m.top.selectedAction = "favorites"
             end if
             handled = true
         end if

@@ -6,6 +6,7 @@ import {
 export type Kind = 'live' | 'movie' | 'series' | 'episode';
 export type Provider = 'xtream' | 'stalker' | 'm3u';
 export interface Source {
+    cloudPlaylistId?: string;
     id: string;
     name: string;
     provider: Provider;

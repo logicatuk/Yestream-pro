@@ -37,15 +37,15 @@
             <!-- Device MAC -->
             <Label text="MAC ADDRESS" font="font:SmallBoldSystemFont" color="#64748B" translation="[40, 490]" />
             <Rectangle width="520" height="50" color="#1E293B" translation="[40, 520]" />
-            <Label id="macDisplay" text="B6:92:CC:66:7E:37" font="font:MediumBoldSystemFont" color="#38BDF8" translation="[60, 532]" />
+            <Label id="macDisplay" text="" font="font:MediumBoldSystemFont" color="#38BDF8" translation="[60, 532]" />
 
             <!-- Device Key -->
             <Label text="DEVICE KEY (6-DIGIT)" font="font:SmallBoldSystemFont" color="#64748B" translation="[40, 590]" />
             <Rectangle width="520" height="50" color="#1E293B" translation="[40, 620]" />
-            <Label id="keyDisplay" text="466761" font="font:MediumBoldSystemFont" color="#FFFFFF" translation="[60, 632]" />
+            <Label id="keyDisplay" text="" font="font:MediumBoldSystemFont" color="#FFFFFF" translation="[60, 632]" />
 
             <!-- Web Portal Link -->
-            <Label id="portalLink" text="Web Portal: https://yestream.ai.studio/customer/login" 
+            <Label id="portalLink" text="Web Portal: https://yestream.ai.studio" 
                    font="font:SmallSystemFont" color="#94A3B8" translation="[40, 690]" />
 
             <!-- Sync Cloud Button -->
@@ -54,7 +54,6 @@
 
         <!-- Right: Active Playlists / Empty State -->
         <Group id="playlistsListPanel" translation="[740, 150]">
-            <Button id="addButton" text="Add playlist" translation="[0, 680]" />
             <Label text="Active Playlists" font="font:MediumBoldSystemFont" color="#FFFFFF" translation="[0, 0]" />
             <Label id="syncNotice" text="" font="font:SmallBoldSystemFont" color="#38BDF8" translation="[300, 5]" />
 
@@ -68,8 +67,6 @@
                 <Label text="No Playlists Configured" font="font:MediumBoldSystemFont" color="#E2E8F0" translation="[170, 52]" />
                 <Label text="Use the Quick Connect QR code on the left to upload an M3U URL or Xtream account from your phone."
                        font="font:SmallSystemFont" color="#94A3B8" width="880" wrap="true" translation="[170, 102]" />
-                <Label text="Choose Add playlist to enter an M3U URL or Xtream account here. Or select 'Sync Cloud Playlists' after managing devices from the web portal."
-                       font="font:SmallSystemFont" color="#64748B" width="1020" wrap="true" translation="[40, 195]" />
             </Group>
         </Group>
     </children>

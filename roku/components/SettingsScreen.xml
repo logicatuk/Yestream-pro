@@ -1,14 +1,15 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <component name="SettingsScreen" extends="Group">
     <interface>
+        <function name="openPage" />
         <field id="onBack" type="boolean" value="false" />
         <field id="ownerLockState" type="boolean" value="false" onChange="onOwnerLockUpdated" />
         <field id="selectedSettingAction" alwaysNotify="true" type="string" value="" />
     </interface>
 
     <children>
-        <Rectangle width="1920" height="1080" color="#0A0A0A" />
-        <Label id="headerTitle" text="Settings" font="font:LargeBoldSystemFont" color="#FFFFFF" translation="[40, 40]" />
+        <Rectangle width="1920" height="1080" color="#0D0F12" />
+        <Label id="headerTitle" text="Account &amp; Device" font="font:LargeBoldSystemFont" color="#FFFFFF" translation="[40, 40]" />
         <LabelList id="settingsList" translation="[40, 120]" width="1840" height="800" itemSize="[1840, 80]" />
         <Button id="backBtn" translation="[1700, 40]" width="180" height="50">
             <Label text="Back" font="font:MediumSystemFont" color="#FFFFFF" />

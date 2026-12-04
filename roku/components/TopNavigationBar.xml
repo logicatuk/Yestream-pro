@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <component name="TopNavigationBar" extends="Group">
     <interface>
-        <field id="activeTabIndex" type="integer" value="0" />
-        <field id="tabTitles" type="array" value='["Home", "Live TV", "Movies", "Series", "EPG Guide", "Playlists", "Settings"]' />
+        <field alwaysNotify="true" id="activeTabIndex" type="integer" value="0" />
+        <field id="tabTitles" type="array" value='["Home", "Live TV", "Movies", "Series", "Favorites", "History", "Playlists", "Settings"]' />
         <function name="setFocusToTab" />
     </interface>
 
@@ -17,12 +17,13 @@
         <Label text="PRO" font="font:SmallBoldSystemFont" color="#38BDF8" translation="[118, 50]" />
 
         <!-- Navigation Tab Buttons -->
-        <ButtonGroup id="tabButtons" translation="[400, 22]" layoutDirection="horiz" itemSpacings="[18]">
+        <ButtonGroup id="tabButtons" translation="[320, 22]" layoutDirection="horiz" itemSpacings="[18]">
             <Button text="Home" minWidth="120" height="46" />
             <Button text="Live TV" minWidth="130" height="46" />
             <Button text="Movies" minWidth="130" height="46" />
             <Button text="Series" minWidth="130" height="46" />
-            <Button text="EPG Guide" minWidth="150" height="46" />
+            <Button text="Favorites" minWidth="150" height="46" />
+            <Button text="History" minWidth="130" height="46" />
             <Button text="Playlists" minWidth="140" height="46" />
             <Button text="Settings" minWidth="130" height="46" />
         </ButtonGroup>

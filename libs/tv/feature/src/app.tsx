@@ -13,13 +13,12 @@ import { usePlayerControls } from './player-controls';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useTv } from './use-tv';
 import { mainNavigation } from './navigation';
-import { Sources, mergeCloudPlaylists } from './forms';
+import { Sources } from './forms';
 import { Settings } from './settings';
 import { TvDeviceGate } from './expiry-guard';
 import {
     loadStoredTvRegistration,
     registerTvSession,
-    syncTvDevice,
     TvBootState,
 } from '@iptvnator/tv/data-access';
 import { Home, CatalogScreen } from './screens';
@@ -104,29 +103,6 @@ function TvWorkspace({
     const personMemory = useRef<FilmographyMemory>(new WeakMap());
     const video = useRef<HTMLVideoElement>(null);
     const tv = useTv(video);
-    const [refreshing, setRefreshing] = useState(false);
-    async function refreshHome() {
-        if (refreshing) return;
-        setRefreshing(true);
-        try {
-            if (registration?.credential) {
-                const result = await syncTvDevice(registration);
-                if (result.bootView) {
-                    onSync({ bootView: result.bootView, registration: result.registration,
-                        playlistsLocked: !!result.registration.playlistsLocked });
-                    if (result.bootView !== 'home') return;
-                    await mergeCloudPlaylists(tv, result.playlists);
-                } else {
-                    tv.setError(tr('Connection unavailable'));
-                }
-            }
-            tv.retryConnection();
-        } catch {
-            tv.setError(tr('Connection unavailable'));
-        } finally {
-            setRefreshing(false);
-        }
-    }
     const detailSeason = useDetailSeason(tv.route);
     const seriesDetails = useSeriesDetails(tv);
     const homeActions = useSourceActions(tv, seriesDetails);
@@ -306,12 +282,11 @@ function TvWorkspace({
                 {tv.reconnectStatus ? (
                     <p role="status">{tv.reconnectStatus}</p>
                 ) : null}
-                {tv.connecting ? (
+                {tv.connecting && r.view !== 'home' && r.view !== 'sources' ? (
                     <div class="loading" role="status">{tr("Connecting to your playlist…")}</div>
                 ) : null}
                 {r.view === 'home' ? (
                     <Home
-                        refresh={refreshHome} refreshing={refreshing}
                         mac={registration?.mac}
                         deviceKey={registration?.key6 || registration?.deviceKey}
                         tv={tv}
@@ -321,7 +296,7 @@ function TvWorkspace({
                         }}
                     />
                 ) : r.view === 'sources' ? (
-                    <Sources tv={tv} />
+                    <Sources tv={tv} onSync={onSync} />
                 ) : r.view === 'settings' ? (
                     <Settings
                         tv={tv}

@@ -4,6 +4,8 @@ sub init()
     m.liveTvScreen = m.top.findNode("liveTvScreen")
     m.movieScreen = m.top.findNode("movieScreen")
     m.seriesScreen = m.top.findNode("seriesScreen")
+    m.favoritesScreen = m.top.findNode("favoritesScreen")
+    m.historyScreen = m.top.findNode("historyScreen")
     m.epgScreen = m.top.findNode("epgScreen")
     m.playlistsScreen = m.top.findNode("playlistsScreen")
     m.settingsScreen = m.top.findNode("settingsScreen")
@@ -131,7 +133,7 @@ sub onRegistration()
         if identity.credential <> ""
             m.playlistsLocked = false
             m.expiryLockScreen.visible = false
-            m.topNav.visible = true
+            m.topNav.activeTabIndex = 0
             m.top.findNode("screensContainer").visible = true
             m.homeScreen.macAddress = identity.mac
             m.homeScreen.planText = "TOO MANY RESTORE ATTEMPTS · TRY IN 15M"
@@ -171,7 +173,7 @@ sub onRegistration()
         if identity.credential <> ""
             ' Keep active session open on hardware_fingerprint_conflict without mutating identity.
             m.expiryLockScreen.visible = false
-            m.topNav.visible = true
+            m.topNav.activeTabIndex = 0
             m.top.findNode("screensContainer").visible = true
             m.homeScreen.macAddress = identity.mac
             m.homeScreen.planText = "CONFLICT NOTICE · CHECK PORTAL"
@@ -239,7 +241,7 @@ sub onRegistration()
             m.expiryLockScreen.setFocus(true)
         else
             m.expiryLockScreen.visible = false
-            m.topNav.visible = true
+            m.topNav.activeTabIndex = 0
             m.top.findNode("screensContainer").visible = true
             plan = ""
             if data.plan <> invalid then plan = data.plan
@@ -258,7 +260,7 @@ sub onRegistration()
     if identity.credential <> ""
         m.playlistsLocked = false
         m.expiryLockScreen.visible = false
-        m.topNav.visible = true
+        m.topNav.activeTabIndex = 0
         m.top.findNode("screensContainer").visible = true
         m.homeScreen.macAddress = identity.mac
         m.homeScreen.callFunc("updateDeviceInfo")
@@ -342,7 +344,7 @@ sub onRecoveryResult()
         m.expiryLockScreen.setFocus(true)
     else
         m.expiryLockScreen.visible = false
-        m.topNav.visible = true
+        m.topNav.activeTabIndex = 0
         m.top.findNode("screensContainer").visible = true
         plan = ""
         if res.data.plan <> invalid then plan = res.data.plan
@@ -353,19 +355,23 @@ sub onRecoveryResult()
 end sub
 
 sub onTabChanged()
-    for each browser in [m.movieScreen, m.seriesScreen, m.liveTvScreen]
+    for each browser in [m.movieScreen, m.seriesScreen, m.liveTvScreen, m.favoritesScreen, m.historyScreen]
         if browser.visible then browser.callFunc("leavePage")
     end for
     idx = m.topNav.activeTabIndex
+    m.topNav.visible = (idx <> 0)
     m.homeScreen.visible = (idx = 0)
     m.liveTvScreen.visible = (idx = 1)
     m.movieScreen.visible = (idx = 2)
     m.seriesScreen.visible = (idx = 3)
-    m.epgScreen.visible = (idx = 4)
-    m.playlistsScreen.visible = (idx = 5)
-    m.settingsScreen.visible = (idx = 6)
+    m.epgScreen.visible = (idx = 8)
+    m.favoritesScreen.visible = (idx = 4)
+    m.historyScreen.visible = (idx = 5)
+    m.playlistsScreen.visible = (idx = 6)
+    m.settingsScreen.visible = (idx = 7)
 
     if idx = 0
+        m.homeScreen.callFunc("updateDeviceInfo")
         m.homeScreen.setFocus(true)
     else if idx = 1
         m.liveTvScreen.callFunc("openPage")
@@ -374,38 +380,46 @@ sub onTabChanged()
     else if idx = 3
         m.seriesScreen.callFunc("openPage")
     else if idx = 4
-        m.epgScreen.setFocus(true)
+        m.favoritesScreen.callFunc("openPage")
     else if idx = 5
-        m.playlistsScreen.callFunc("openPage")
+        m.historyScreen.callFunc("openPage")
+    else if idx = 8
+        m.epgScreen.setFocus(true)
     else if idx = 6
-        m.settingsScreen.setFocus(true)
+        m.playlistsScreen.callFunc("openPage")
+    else if idx = 7
+        m.settingsScreen.callFunc("openPage")
     end if
 end sub
 
 sub onHomeAction()
     action = m.homeScreen.selectedAction
     if action = "liveTV"
-        m.topNav.callFunc("setFocusToTab", 1)
         m.topNav.activeTabIndex = 1
     else if action = "movies"
-        m.topNav.callFunc("setFocusToTab", 2)
         m.topNav.activeTabIndex = 2
     else if action = "series"
-        m.topNav.callFunc("setFocusToTab", 3)
         m.topNav.activeTabIndex = 3
     else if action = "epg"
-        m.topNav.callFunc("setFocusToTab", 4)
+        m.topNav.activeTabIndex = 8
+    else if action = "favorites"
         m.topNav.activeTabIndex = 4
     else if action = "playlists"
-        m.topNav.callFunc("setFocusToTab", 5)
-        m.topNav.activeTabIndex = 5
-    else if action = "settings"
-        m.topNav.callFunc("setFocusToTab", 6)
         m.topNav.activeTabIndex = 6
+    else if action = "settings"
+        m.topNav.activeTabIndex = 7
     else if action = "refresh"
-        initializeDevice()
-    else if action = "focusNav"
-        m.topNav.callFunc("setFocusToTab", 0)
+        source = activePlaylist(loadPlaylistsFromRegistry())
+        if source = invalid
+            m.topNav.activeTabIndex = 6
+        else if m.reloadTask = invalid
+            m.reloadTask = CreateObject("roSGNode","CatalogTask")
+            m.reloadTask.observeField("result","onProviderReload")
+            m.reloadTask.request = {source:source,kind:"live",stage:"categories",item:{}}
+            m.homeScreen.reloadNotice = "Reloading playlist…"
+            m.reloadTask.control = "run"
+        end if
+
     end if
 end sub
 
@@ -424,7 +438,7 @@ sub onExpiryAction()
         m.expiryLockScreen.visible = false
         m.topNav.visible = true
         m.top.findNode("screensContainer").visible = true
-        m.settingsScreen.setFocus(true)
+        m.settingsScreen.callFunc("openPage")
     end if
 end sub
 
@@ -457,4 +471,17 @@ sub onOwnerLockResult()
     identity.ownerLock = (res.data.ownerLock = true)
     saveStoredIdentity(identity)
     m.settingsScreen.ownerLockState = identity.ownerLock
+end sub
+
+sub onProviderReload()
+    result = m.reloadTask.result
+    m.reloadTask = invalid
+    if result.error <> ""
+        m.homeScreen.reloadNotice = result.error
+        return
+    end if
+    for each browser in [m.movieScreen,m.seriesScreen,m.liveTvScreen]
+        browser.callFunc("invalidateCatalog")
+    end for
+    m.homeScreen.reloadNotice = "Playlist reloaded"
 end sub

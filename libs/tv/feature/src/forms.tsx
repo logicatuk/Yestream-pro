@@ -1,4 +1,4 @@
-import { tr } from '@iptvnator/tv/ui';
+import { tr, TvDialog, restoreFocus } from '@iptvnator/tv/ui';
 import { useState, useEffect } from 'preact/hooks';
 import QRCode from 'qrcode';
 import {
@@ -13,11 +13,12 @@ import {
     loadStoredTvRegistration,
     TvDeviceRegistration,
     type TvCloudPlaylist,
+    type TvBootState,
     buildCustomerLoginUrl,
 } from '@iptvnator/tv/data-access';
 import { TvModel } from './use-tv';
 
-export async function mergeCloudPlaylists(tv: TvModel, playlists: TvCloudPlaylist[]) {
+async function mergeCloudPlaylists(tv: TvModel, playlists: TvCloudPlaylist[]) {
     let syncedCount = 0;
     let firstSyncedId = '';
 
@@ -58,6 +59,7 @@ export async function mergeCloudPlaylists(tv: TvModel, playlists: TvCloudPlaylis
         const sourceId = cp.id || `cloud-${Date.now()}`;
         const newSource: Source = {
             id: sourceId,
+            cloudPlaylistId: cp.id,
             name: cp.name || 'Cloud Playlist',
             provider: (isXtream ? 'xtream' : 'm3u') as Provider,
             url: serverUrl,
@@ -89,13 +91,39 @@ export async function mergeCloudPlaylists(tv: TvModel, playlists: TvCloudPlaylis
     return syncedCount;
 }
 
-export function Sources({ tv, pairingOnly = false }: { tv: TvModel; pairingOnly?: boolean }) {
+export function Sources({ tv, pairingOnly = false, onSync }: { tv: TvModel; pairingOnly?: boolean; onSync?: (state: TvBootState) => void }) {
     const [registration, setRegistration] = useState<TvDeviceRegistration | null>(
         loadStoredTvRegistration()
     );
     const [qrDataUrl, setQrDataUrl] = useState<string>('');
     const [syncing, setSyncing] = useState<boolean>(false);
     const [syncMsg, setSyncMsg] = useState<string>('');
+
+    const [removal, setRemoval] = useState<Source | null>(null);
+    const [removing, setRemoving] = useState(false);
+    const [removeError, setRemoveError] = useState(false);
+    async function confirmRemoval() {
+        if (!removal || removing) return;
+        setRemoving(true);
+        setRemoveError(false);
+        try {
+            const reg = registration || loadStoredTvRegistration();
+            const cloudId = removal.cloudPlaylistId || reg?.playlists?.find(
+                item => item.id === removal.id || item.localId === removal.id
+            )?.id;
+            if (cloudId) {
+                const deleted = await deleteTvCloudPlaylist(reg, cloudId);
+                if (!deleted) throw new Error('Playlist was not removed.');
+            }
+            await tv.update(data => removeSourceData(data, removal.id));
+            setRemoval(null);
+            restoreFocus('sync-playlists');
+        } catch {
+            setRemoveError(true);
+        } finally {
+            setRemoving(false);
+        }
+    }
 
     const [attempt, setAttempt] = useState(0);
     const [qrFailed, setQrFailed] = useState(false);
@@ -136,8 +164,11 @@ export function Sources({ tv, pairingOnly = false }: { tv: TvModel; pairingOnly?
         setSyncing(true);
         setSyncMsg('Syncing with Yestream Cloud…');
         try {
-            const { registration: updated, playlists } = await syncTvDevice(registration);
+            const { registration: updated, playlists, bootView } = await syncTvDevice(registration);
+            if (!bootView) { setSyncMsg(tr('Connection unavailable')); return; }
             setRegistration(updated);
+            onSync?.({ registration: updated, bootView, playlistsLocked: !!updated.playlistsLocked });
+            if (bootView !== 'home') return;
             if (playlists && playlists.length > 0) {
                 const syncedCount = await mergeCloudPlaylists(tv, playlists);
                 setSyncMsg(`Synced! ${syncedCount} playlist(s) connected and ready.`);
@@ -159,6 +190,12 @@ export function Sources({ tv, pairingOnly = false }: { tv: TvModel; pairingOnly?
 
     return (
         <div class={pairingOnly ? "playlists-screen pairing-only" : "playlists-screen"}>
+            {removal && <TvDialog title={tr('Remove playlist?')} close={() => { if (!removing) setRemoval(null); }}>
+                <p>{removal.name}</p>
+                <p>{tr('Remove this playlist from this TV and your synced playlists?')}</p>
+                {removeError && <p role="alert">{tr('Playlist was not removed.')}</p>}
+                <button disabled={removing} onClick={confirmRemoval}>{tr('Remove')}</button>
+            </TvDialog>}
             {/* Split Screen Layout */}
             <div class="playlists-container">
                 {/* LEFT PANE: Quick Connect Card */}
@@ -217,28 +254,7 @@ export function Sources({ tv, pairingOnly = false }: { tv: TvModel; pairingOnly?
 
                                                 <button
                                                     class="action-btn remove-btn"
-                                                    onClick={() => {
-                                                        if (
-                                                            confirm(
-                                                                `Remove "${source.name}" and its channels from this TV?`
-                                                            )
-                                                        ) {
-                                                            const currentReg = registration || loadStoredTvRegistration();
-                                                            if (currentReg) {
-                                                                void deleteTvCloudPlaylist(currentReg, source.id);
-                                                            }
-                                                            tv.update((d) =>
-                                                                removeSourceData(
-                                                                    d,
-                                                                    source.id
-                                                                )
-                                                            ).catch(() =>
-                                                                tv.setError(
-                                                                    'Playlist was not removed.'
-                                                                )
-                                                            );
-                                                        }
-                                                    }}
+                                                    onClick={() => { setRemoveError(false); setRemoval(source); }}
                                                 >{tr("Remove")}</button>
                                             </div>
                                         </div>
@@ -295,7 +311,7 @@ export function Sources({ tv, pairingOnly = false }: { tv: TvModel; pairingOnly?
                         </div>
 
                         <button
-                            class="sync-btn"
+                            class="primary tv-page-action"
                             data-focus={pairingOnly ? "nav:home" : "sync-playlists"}
                             onClick={qrFailed ? () => setAttempt(attempt + 1) : handleSyncCloud}
                             disabled={syncing}

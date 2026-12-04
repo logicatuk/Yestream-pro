@@ -138,7 +138,7 @@ export function TvExpiryGuard({
 
                         <div class="cred-field-group">
                             <span class="field-label">{tr('PORTAL URL')}</span>
-                            <span class="portal-url-text">{portalUrl}</span>
+                            <span class="portal-url-text">https://yestream.ai.studio/activate</span>
                         </div>
                     </div>
                 </div>
@@ -146,7 +146,7 @@ export function TvExpiryGuard({
                 <div class="expiry-action-row">
                     <button
                         ref={refreshBtnRef}
-                        class="expiry-btn primary-refresh"
+                        class="primary tv-page-action"
                         data-focus="expiry-refresh"
                         onClick={handleCheckStatus}
                         disabled={checking}

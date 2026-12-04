@@ -1,10 +1,9 @@
 import { tr, Empty, VirtualCollection, Poster, TvIcon } from '@iptvnator/tv/ui';
 import type { TvModel } from './use-tv';
+import { HomeStatus } from './home-status';
 import { Sources } from './forms';
 
-export function Home({ tv, guide, mac, deviceKey, refresh, refreshing }: {
-    refresh: () => void;
-    refreshing: boolean;
+export function Home({ tv, guide, mac, deviceKey }: {
     mac?: string;
     deviceKey?: string | null;
     tv: TvModel;
@@ -13,6 +12,7 @@ export function Home({ tv, guide, mac, deviceKey, refresh, refreshing }: {
     const source = tv.data.sources.find(item => item.id === tv.data.activeId);
     const expiry = tv.guideClient?.playlistExpiresAt;
     return <section class="tv-launcher">
+        <HomeStatus />
         <header class="launcher-brand"><img src="yestream-bird-white.png" alt="" /><h1>Yestream</h1></header>
         {tv.data.sources.length ? <>
             <p class="launcher-source">{tr('Current playlist')} · <strong>{source?.name ?? tr('Choose a playlist')}</strong></p>
@@ -25,8 +25,10 @@ export function Home({ tv, guide, mac, deviceKey, refresh, refreshing }: {
                     </button>)}
             </div>
             <div class="launcher-actions">
+                <button data-focus="home:favorites" onClick={() => tv.navigate('favorites')}>{tr('Favorites')}</button>
+                <button data-focus="home:reload" disabled={!source?.url || tv.busy}
+                    onClick={tv.retryConnection}>{tr('Reload')}</button>
                 <button data-focus="home:sources" onClick={() => tv.navigate('sources')}>{tr('Change playlist')}</button>
-                <button data-focus="home:refresh" onClick={refresh} disabled={refreshing || tv.connecting}>{tr('Refresh playlist')}</button>
                 <button data-focus="home:settings" onClick={() => tv.navigate('settings')}>{tr('Settings')}</button>
             </div>
             <footer class="launcher-device"><span>{tr('MAC address')} <strong>{mac || '—'}</strong></span><span>{tr('Device key')} <strong>{deviceKey || '—'}</strong></span></footer>

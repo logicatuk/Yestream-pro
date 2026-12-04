@@ -15,12 +15,8 @@ sub renderSettingsList()
         lockDesc = "ON: Reinstalling requires MAC + 6-digit device key"
     end if
     settings = []
-    settings.push({ title: "Lock my device", desc: lockDesc })
+    settings.push({ title: "Lock my device · " + lockDesc })
     settings.push({ title: "Restore from another device", desc: "Enter original MAC + 6-digit key" })
-    settings.push({ title: "Connectivity", desc: "Network settings" })
-    settings.push({ title: "Parental Lock", desc: "Content restrictions" })
-    settings.push({ title: "About", desc: "Version and support" })
-    settings.push({ title: "Logout", desc: "Sign out" })
     m.settingsList.content = buildListContent(settings)
 end sub
 
@@ -29,7 +25,7 @@ sub onSettingSelected()
     if idx >= 0
         item = m.settingsList.content.getChild(idx)
         title = item.title
-        if title = "Lock my device"
+        if idx = 0
             m.top.selectedSettingAction = "toggleOwnerLock"
         else if title = "Restore from another device"
             m.top.selectedSettingAction = "openTransfer"
@@ -39,8 +35,15 @@ sub onSettingSelected()
     end if
 end sub
 
-sub onKeyDown(key as Integer)
-    if key = 283
-        m.top.onBack = true
-    end if
+sub openPage()
+    m.settingsList.setFocus(true)
 end sub
+
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    if key = "back" or (key = "up" and m.settingsList.itemFocused <= 0)
+        m.top.getScene().findNode("topNav").callFunc("setFocusToTab",7)
+        return true
+    end if
+    return false
+end function

@@ -13,7 +13,7 @@ sub onTabFocused()
 end sub
 
 sub setFocusToTab(index as Integer)
-    if index >= 0 and index < 7
+    if index >= 0 and index < m.top.tabTitles.count()
         m.tabButtons.jumpToItem = index
         m.tabButtons.setFocus(true)
     end if
@@ -24,8 +24,8 @@ function onKeyEvent(key as String, press as Boolean) as Boolean
 
     if key = "down"
         ' Return focus to current screen below
-        m.top.activeTabIndex = m.tabButtons.buttonSelected
-        return false
+        m.top.activeTabIndex = m.tabButtons.buttonFocused
+        return true
     end if
 
     return false

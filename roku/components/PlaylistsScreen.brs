@@ -7,8 +7,7 @@ sub init()
     m.emptyState = m.top.findNode("emptyState")
     m.playlistList = m.top.findNode("playlistList")
 
-    m.addButton = m.top.findNode("addButton")
-    m.addButton.observeField("buttonSelected", "chooseType")
+    m.playlistList.observeField("itemSelected","activatePlaylist")
     m.busy = false
     m.syncButton.observeField("buttonSelected", "onSyncSelected")
 
@@ -71,97 +70,29 @@ sub openPage()
     cached = loadPlaylistsFromRegistry()
     m.playlistList.content = buildListContent(cached)
     m.emptyState.visible = cached.count() = 0
-    m.addButton.setFocus(true)
+    m.syncButton.setFocus(true)
     refreshPlaylists()
 end sub
 
 function onKeyEvent(key as string, press as boolean) as boolean
     if not press then return false
-    if key = "left" and m.addButton.hasFocus()
+    if key = "left" and m.playlistList.hasFocus()
         m.syncButton.setFocus(true)
     else if key = "right" and m.syncButton.hasFocus()
-        m.addButton.setFocus(true)
+        if m.playlistList.content.getChildCount() > 0 then m.playlistList.setFocus(true)
     else if key = "back" or key = "up"
-        m.top.getScene().findNode("topNav").callFunc("setFocusToTab", 5)
+        m.top.getScene().findNode("topNav").callFunc("setFocusToTab", 6)
     else
         return false
     end if
     return true
 end function
 
-sub chooseType()
-    if m.busy then return
-    m.dialog = CreateObject("roSGNode", "Dialog")
-    m.dialog.title = "Add playlist"
-    m.dialog.buttons = ["M3U URL", "Xtream account", "Cancel"]
-    m.dialog.observeField("buttonSelected", "onTypeChosen")
-    m.top.getScene().dialog = m.dialog
-end sub
-
-sub onTypeChosen()
-    choice = m.dialog.buttonSelected
-    m.dialog.close = true
-    if choice = 2 then return
-    m.draft = { type: "m3u" }
-    m.fields = ["name", "url"]
-    m.labels = ["Playlist name", "M3U playlist URL"]
-    if choice = 1
-        m.draft.type = "xtream"
-        m.fields = ["name", "host", "username", "password"]
-        m.labels = ["Playlist name", "Xtream server URL", "Username", "Password"]
-    end if
-    m.step = 0
-    editField()
-end sub
-
-sub editField()
-    m.dialog = CreateObject("roSGNode", "KeyboardDialog")
-    m.dialog.title = m.labels[m.step]
-    m.dialog.keyboard.textEditBox.secureMode = m.fields[m.step] = "password"
-    action = "Next"
-    if m.step = m.fields.count() - 1 then action = "Save"
-    m.dialog.buttons = [action, "Cancel"]
-    m.dialog.observeField("buttonSelected", "onFieldEntered")
-    m.top.getScene().dialog = m.dialog
-end sub
-
-sub onFieldEntered()
-    if m.dialog.buttonSelected = 1
-        m.draft = invalid
-        m.dialog.close = true
-        return
-    end if
-    field = m.fields[m.step]
-    value = m.dialog.text
-    if field <> "password" then value = value.trim()
-    if value = ""
-        m.dialog.title = m.labels[m.step] + " is required"
-        return
-    end if
-    if field = "url" or field = "host"
-        validUrl = CreateObject("roRegex", "^https?://[^/?#[:space:]]+[^[:space:]]*$", "i")
-        if not validUrl.isMatch(value)
-            m.dialog.title = "Enter a full http:// or https:// URL"
-            return
-        end if
-    end if
-    m.draft[field] = value
-    m.dialog.close = true
-    m.step++
-    if m.step < m.fields.count()
-        editField()
-        return
-    end if
-    if m.draft.type = "xtream"
-        trailing = CreateObject("roRegex", "/+$", "")
-        m.draft.host = trailing.replaceAll(m.draft.host, "")
-        m.draft.url = m.draft.host + "/get.php?username=" + m.draft.username.EncodeUriComponent() + "&password=" + m.draft.password.EncodeUriComponent() + "&type=m3u_plus"
-    end if
-    id = loadStoredIdentity()
-    m.busy = true
-    m.syncNotice.text = "Saving playlist..."
-    m.sync.operation = "add"
-    m.sync.payload = { credential: id.credential, playlist: m.draft }
-    m.draft = invalid
-    m.sync.control = "run"
+sub activatePlaylist()
+    item = m.playlistList.content.getChild(m.playlistList.itemSelected)
+    if item = invalid or item.record.id = invalid then return
+    section = CreateObject("roRegistrySection", "yestream_playlists")
+    section.write("active_id",item.record.id.toStr())
+    section.flush()
+    m.syncNotice.text = "Current playlist · " + item.title
 end sub

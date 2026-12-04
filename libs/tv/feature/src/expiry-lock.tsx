@@ -137,7 +137,7 @@ export function ExpiryLock({ tv }: { tv: TvModel }) {
 
                         <div class="cred-field-group">
                             <span class="field-label">{tr("PORTAL URL")}</span>
-                            <a href="https://yestream.ai.studio/" target="_blank" rel="noopener noreferrer" class="portal-url-text">https://yestream.ai.studio/</a>
+                            <a href="https://yestream.ai.studio/activate" target="_blank" rel="noopener noreferrer" class="portal-url-text">https://yestream.ai.studio/activate</a>
                         </div>
                     </div>
                 </div>
@@ -154,7 +154,7 @@ export function ExpiryLock({ tv }: { tv: TvModel }) {
                 <div class="expiry-action-row">
                     <button
                         ref={btnRef}
-                        class="expiry-btn primary-refresh"
+                        class="primary tv-page-action"
                         disabled={checking}
                         onClick={() => void checkStatus()}
                         data-focus="expiry-check"

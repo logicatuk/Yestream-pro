@@ -201,7 +201,7 @@ export function detectTvPlatform(): {
     platformKey: YestreamPlatformKey | null;
 } {
     const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
-    const appVersion = '0.25.6';
+    const appVersion = '0.25.7';
     const win = typeof window !== 'undefined' ? (window as any) : {};
     const hasVegaMeta =
         typeof document !== 'undefined' &&
@@ -1029,7 +1029,7 @@ export async function deleteTvCloudPlaylist(
                 },
             }
         );
-        return res.ok;
+        return res.ok || res.status === 404;
     } catch {
         return false;
     }

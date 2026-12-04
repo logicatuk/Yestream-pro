@@ -4,10 +4,11 @@
         <field id="entitlement" type="assocarray" />
         <field id="deviceIdentity" type="assocarray" />
         <field id="playlist" type="assocarray" />
-        <field id="selectedAction" type="string" value="" />
+        <field alwaysNotify="true" id="selectedAction" type="string" value="" />
         <field id="macAddress" type="string" value="" />
         <field id="activePlaylistName" type="string" value="" />
         <field id="planText" type="string" value="" />
+        <field id="reloadNotice" type="string" alias="reloadLabel.text" />
         <function name="updateDeviceInfo" />
     </interface>
 
@@ -15,99 +16,89 @@
         <!-- Luxury Midnight Navy Background -->
         <Rectangle width="1920" height="990" color="#060A13" />
 
-        <!-- Ambient Glow behind Brand Header -->
-        <Rectangle width="600" height="120" color="#1E293B" opacity="0.25" translation="[660, 20]" />
 
         <!-- ================================================= -->
         <!-- 1. BRAND HEADER (Authentic White Origami Bird Logo) -->
         <!-- ================================================= -->
-        <Poster id="brandLogo" uri="pkg:/images/logo.png" width="60" height="60" translation="[800, 25]" />
-        <Label text="YESTREAM" font="font:LargeBoldSystemFont" color="#FFFFFF" translation="[875, 24]" />
-        <Label text="PRO IPTV PLAYER" font="font:SmallBoldSystemFont" color="#38BDF8" translation="[877, 66]" />
+        <Poster id="brandLogo" uri="pkg:/images/yestream-bird-white.png" width="60" height="60" translation="[800, 25]" />
+        <Label text="Yestream" font="font:LargeBoldSystemFont" color="#FFFFFF" translation="[875, 24]" />
 
         <!-- Active Playlist Label -->
-        <Label id="playlistLabel" text="Active Playlist : None" font="font:SmallSystemFont" color="#94A3B8" horizAlign="center" width="1920" translation="[0, 105]" />
+        <Label id="playlistLabel" text="Current playlist · None" font="font:SmallSystemFont" color="#94A3B8" horizAlign="center" width="1920" translation="[0, 105]" />
 
         <!-- Subscription Status Badge -->
         <Group id="statusBadgeGroup" translation="[760, 138]">
             <Rectangle id="statusBadgeBg" width="400" height="32" color="#0F172A" />
-            <Label id="statusBadgeText" text="● ACTIVE • YEAR_1 • Active Subscription" font="font:SmallBoldSystemFont" color="#10B981" horizAlign="center" width="400" translation="[0, 6]" />
+            <Label id="statusBadgeText" text="" font="font:SmallBoldSystemFont" color="#10B981" horizAlign="center" width="400" translation="[0, 6]" />
         </Group>
 
         <!-- ================================================= -->
         <!-- 2. FOUR HERO CATEGORY CARDS                       -->
         <!-- ================================================= -->
         <!-- Card 0: Live TV -->
-        <Group id="card0" translation="[210, 195]">
-            <Rectangle id="card0Glow" width="366" height="396" color="#38BDF8" translation="[-3, -3]" visible="false" />
-            <Rectangle id="card0Bg" width="360" height="390" color="#0F172A" />
-            <Rectangle width="360" height="4" color="#38BDF8" opacity="0.8" />
-            <Poster uri="pkg:/images/icon_focus_hd.png" width="64" height="64" translation="[148, 80]" />
-            <Label text="Live TV" font="font:LargeBoldSystemFont" color="#FFFFFF" horizAlign="center" width="360" translation="[0, 180]" />
-            <Label text="Live Channels &amp; Streams" font="font:SmallSystemFont" color="#94A3B8" horizAlign="center" width="360" translation="[0, 235]" />
-            <Label id="card0Action" text="Press OK to Watch" font="font:SmallBoldSystemFont" color="#38BDF8" horizAlign="center" width="360" translation="[0, 310]" visible="false" />
+        <Group id="card0" translation="[210, 270]">
+            <Rectangle id="card0Glow" width="366" height="271" color="#8EB9FF" translation="[-3, -3]" visible="false" />
+            <Rectangle id="card0Bg" width="360" height="265" color="#0F172A" />
+            <Poster uri="pkg:/images/home-0.png" width="64" height="64" translation="[148, 53]" />
+            <Label text="Live TV" font="font:LargeBoldSystemFont" color="#FFFFFF" horizAlign="center" width="360" translation="[0, 150]" />
         </Group>
 
         <!-- Card 1: Movies -->
-        <Group id="card1" translation="[590, 195]">
-            <Rectangle id="card1Glow" width="366" height="396" color="#38BDF8" translation="[-3, -3]" visible="false" />
-            <Rectangle id="card1Bg" width="360" height="390" color="#0F172A" />
-            <Rectangle width="360" height="4" color="#A855F7" opacity="0.8" />
-            <Poster uri="pkg:/images/icon_focus_hd.png" width="64" height="64" translation="[148, 80]" />
-            <Label text="Movies" font="font:LargeBoldSystemFont" color="#FFFFFF" horizAlign="center" width="360" translation="[0, 180]" />
-            <Label text="Films &amp; Video On Demand" font="font:SmallSystemFont" color="#94A3B8" horizAlign="center" width="360" translation="[0, 235]" />
-            <Label id="card1Action" text="Press OK to Browse" font="font:SmallBoldSystemFont" color="#A855F7" horizAlign="center" width="360" translation="[0, 310]" visible="false" />
+        <Group id="card1" translation="[590, 270]">
+            <Rectangle id="card1Glow" width="366" height="271" color="#8EB9FF" translation="[-3, -3]" visible="false" />
+            <Rectangle id="card1Bg" width="360" height="265" color="#0F172A" />
+            <Poster uri="pkg:/images/home-1.png" width="64" height="64" translation="[148, 53]" />
+            <Label text="Movies" font="font:LargeBoldSystemFont" color="#FFFFFF" horizAlign="center" width="360" translation="[0, 150]" />
         </Group>
 
         <!-- Card 2: Series -->
-        <Group id="card2" translation="[970, 195]">
-            <Rectangle id="card2Glow" width="366" height="396" color="#38BDF8" translation="[-3, -3]" visible="false" />
-            <Rectangle id="card2Bg" width="360" height="390" color="#0F172A" />
-            <Rectangle width="360" height="4" color="#EC4899" opacity="0.8" />
-            <Poster uri="pkg:/images/icon_focus_hd.png" width="64" height="64" translation="[148, 80]" />
-            <Label text="Series" font="font:LargeBoldSystemFont" color="#FFFFFF" horizAlign="center" width="360" translation="[0, 180]" />
-            <Label text="TV Shows &amp; Seasons" font="font:SmallSystemFont" color="#94A3B8" horizAlign="center" width="360" translation="[0, 235]" />
-            <Label id="card2Action" text="Press OK to Browse" font="font:SmallBoldSystemFont" color="#EC4899" horizAlign="center" width="360" translation="[0, 310]" visible="false" />
+        <Group id="card2" translation="[970, 270]">
+            <Rectangle id="card2Glow" width="366" height="271" color="#8EB9FF" translation="[-3, -3]" visible="false" />
+            <Rectangle id="card2Bg" width="360" height="265" color="#0F172A" />
+            <Poster uri="pkg:/images/home-2.png" width="64" height="64" translation="[148, 53]" />
+            <Label text="Series" font="font:LargeBoldSystemFont" color="#FFFFFF" horizAlign="center" width="360" translation="[0, 150]" />
         </Group>
 
-        <!-- Card 3: EPG Guide -->
-        <Group id="card3" translation="[1350, 195]">
-            <Rectangle id="card3Glow" width="366" height="396" color="#38BDF8" translation="[-3, -3]" visible="false" />
-            <Rectangle id="card3Bg" width="360" height="390" color="#0F172A" />
-            <Rectangle width="360" height="4" color="#10B981" opacity="0.8" />
-            <Poster uri="pkg:/images/icon_focus_hd.png" width="64" height="64" translation="[148, 80]" />
-            <Label text="EPG Guide" font="font:LargeBoldSystemFont" color="#FFFFFF" horizAlign="center" width="360" translation="[0, 180]" />
-            <Label text="TV Timeline &amp; Schedule" font="font:SmallSystemFont" color="#94A3B8" horizAlign="center" width="360" translation="[0, 235]" />
-            <Label id="card3Action" text="Press OK to Open" font="font:SmallBoldSystemFont" color="#10B981" horizAlign="center" width="360" translation="[0, 310]" visible="false" />
+        <!-- Card 3: TV Guide -->
+        <Group id="card3" translation="[1350, 270]">
+            <Rectangle id="card3Glow" width="366" height="271" color="#8EB9FF" translation="[-3, -3]" visible="false" />
+            <Rectangle id="card3Bg" width="360" height="265" color="#0F172A" />
+            <Poster uri="pkg:/images/home-3.png" width="64" height="64" translation="[148, 53]" />
+            <Label text="TV Guide" font="font:LargeBoldSystemFont" color="#FFFFFF" horizAlign="center" width="360" translation="[0, 150]" />
         </Group>
 
         <!-- ================================================= -->
         <!-- 3. BOTTOM QUICK ACTION BUTTONS                    -->
         <!-- ================================================= -->
         <!-- Button 0: Refresh -->
-        <Group id="btn0" translation="[590, 625]">
+        <Group id="btn0" translation="[460, 625]">
             <Rectangle id="btn0Bg" width="220" height="50" color="#1E293B" />
-            <Label id="btn0Text" text="↻  Refresh" font="font:MediumBoldSystemFont" color="#FFFFFF" horizAlign="center" width="220" translation="[0, 12]" />
+            <Label id="btn0Text" text="Reload" font="font:MediumBoldSystemFont" color="#FFFFFF" horizAlign="center" width="220" translation="[0, 12]" />
         </Group>
 
         <!-- Button 1: Playlists -->
-        <Group id="btn1" translation="[850, 625]">
+        <Group id="btn1" translation="[720, 625]">
             <Rectangle id="btn1Bg" width="220" height="50" color="#1E293B" />
-            <Label id="btn1Text" text="☰  Playlists" font="font:MediumBoldSystemFont" color="#FFFFFF" horizAlign="center" width="220" translation="[0, 12]" />
+            <Label id="btn1Text" text="Playlists" font="font:MediumBoldSystemFont" color="#FFFFFF" horizAlign="center" width="220" translation="[0, 12]" />
         </Group>
 
         <!-- Button 2: Settings -->
-        <Group id="btn2" translation="[1110, 625]">
+        <Group id="btn2" translation="[980, 625]">
             <Rectangle id="btn2Bg" width="220" height="50" color="#1E293B" />
-            <Label id="btn2Text" text="⚙  Settings" font="font:MediumBoldSystemFont" color="#FFFFFF" horizAlign="center" width="220" translation="[0, 12]" />
+            <Label id="btn2Text" text="Settings" font="font:MediumBoldSystemFont" color="#FFFFFF" horizAlign="center" width="220" translation="[0, 12]" />
+        </Group>
+        <Group id="btn3" translation="[1240, 625]">
+            <Rectangle id="btn3Bg" width="220" height="50" color="#1E293B" />
+            <Label id="btn3Text" text="Favorites" font="font:MediumBoldSystemFont" color="#FFFFFF" horizAlign="center" width="220" translation="[0, 12]" />
         </Group>
 
         <!-- ================================================= -->
         <!-- 4. FOOTER: Real Hardware MAC & Brand Tagline      -->
         <!-- ================================================= -->
-        <Label id="macFooter" text="MAC ADDRESS : DA:E5:4A:7C:18:3F" font="font:SmallBoldSystemFont" color="#64748B" horizAlign="center" width="1920" translation="[0, 715]" />
-        <Label text="Yestream Pro • Ultra High Definition Streaming" font="font:SmallSystemFont" color="#475569" horizAlign="center" width="1920" translation="[0, 745]" />
+        <Label id="reloadLabel" width="1920" translation="[0,725]" horizAlign="center" font="font:SmallSystemFont" />
+        <Label id="macFooter" text="" font="font:SmallBoldSystemFont" color="#64748B" horizAlign="center" width="1920" translation="[0, 850]" />
     </children>
 
+    <script type="text/brightscript" uri="pkg:/source/playlists.brs" />
     <script type="text/brightscript" uri="pkg:/components/HomeScreen.brs" />
 </component>

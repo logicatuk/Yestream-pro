@@ -1504,5 +1504,35 @@
     "Subtítulos",
     "الترجمة",
     "Sottotitoli"
+  ],
+  "Reload": [
+    "Recharger",
+    "Recargar",
+    "إعادة التحميل",
+    "Ricarica"
+  ],
+  "Sync playlists": [
+    "Synchroniser les listes",
+    "Sincronizar listas",
+    "مزامنة القوائم",
+    "Sincronizza playlist"
+  ],
+  "Remove playlist?": [
+    "Supprimer la liste ?",
+    "¿Eliminar la lista?",
+    "إزالة القائمة؟",
+    "Rimuovere la playlist?"
+  ],
+  "Remove this playlist from this TV and your synced playlists?": [
+    "Supprimer cette liste du téléviseur et des listes synchronisées ?",
+    "¿Eliminar esta lista del televisor y de tus listas sincronizadas?",
+    "هل تريد إزالة القائمة من التلفاز والقوائم المتزامنة؟",
+    "Rimuovere questa playlist dalla TV e dalle playlist sincronizzate?"
+  ],
+  "Playlist was not removed.": [
+    "La liste n’a pas été supprimée.",
+    "No se eliminó la lista.",
+    "لم تُحذف القائمة.",
+    "Playlist non rimossa."
   ]
 }

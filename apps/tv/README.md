@@ -114,7 +114,7 @@ pnpm nx run tv:package
 
 The command builds and verifies the TV app, then writes the package to
 `dist/tv-package/`. The current production package is:
-`dist/tv-package/com.yestream.tv.prototype_0.25.6_all.ipk`.
+`dist/tv-package/com.yestream.tv.prototype_0.25.7_all.ipk`.
 
 ### 3. Enable Developer Mode and connect your TV
 
@@ -152,7 +152,7 @@ Enter the 6-character passphrase shown on your TV when prompted.
 From the repository root, install the package and launch it:
 
 ```sh
-pnpm exec ares-install --device living-room-tv dist/tv-package/com.yestream.tv.prototype_0.25.6_all.ipk
+pnpm exec ares-install --device living-room-tv dist/tv-package/com.yestream.tv.prototype_0.25.7_all.ipk
 pnpm exec ares-launch --device living-room-tv com.yestream.tv.prototype
 ```
 
@@ -183,7 +183,7 @@ Yestream TV features an intuitive split-screen Playlists interface accessible di
 Navigate to **Settings → Account & Device** to view full hardware and subscription details:
 - **Device MAC Address**: Live hardware MAC address (with SHA-256 virtual MAC fallback).
 - **Device Key**: 6-digit one-time access key.
-- **Platform & Model**: Detected platform (`LG TV · LG Smart TV (webOS 5.x+)` or `Samsung TV · Samsung Smart TV (Tizen 5.5+)`) and app version `v0.25.6`.
+- **Platform & Model**: Detected platform (`LG TV · LG Smart TV (webOS 5.x+)` or `Samsung TV · Samsung Smart TV (Tizen 5.5+)`) and app version `v0.25.7`.
 - **License Expiration**: Expiration date of your active plan or trial.
 - **Renewal QR Code**: Instant QR code linking directly to license extension and renewal.
 
