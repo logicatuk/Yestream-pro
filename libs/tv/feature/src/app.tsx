@@ -264,7 +264,7 @@ function TvWorkspace({
                 ) : null}
                 {tv.error ? (
                     <div role="alert" class="error">
-                        <span>{tv.error}</span>
+                        <span>{tr(tv.error)}</span>
                         {tv.errorRetry ? (
                             <button onClick={tv.errorRetry}>
                                 {tv.errorRetryLabel}
@@ -280,7 +280,7 @@ function TvWorkspace({
                     </div>
                 ) : null}
                 {tv.reconnectStatus ? (
-                    <p role="status">{tv.reconnectStatus}</p>
+                    <p role="status">{tr(tv.reconnectStatus)}</p>
                 ) : null}
                 {tv.connecting && r.view !== 'home' && r.view !== 'sources' ? (
                     <div class="loading" role="status">{tr("Connecting to your playlist…")}</div>

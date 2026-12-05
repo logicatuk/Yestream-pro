@@ -24,7 +24,7 @@ export class XtreamClient extends XtreamEpgNormalizer {
     ) {
         super();
     }
-    async account(signal: AbortSignal) {
+    async account(signal: AbortSignal, onAccount?: (account: NonNullable<Parameters<typeof resolveXtreamPortalStatus>[0]>) => void) {
         for (const action of ['get_account_info', '', 'get_profile']) {
             let payload: unknown;
             try {
@@ -40,6 +40,7 @@ export class XtreamClient extends XtreamEpgNormalizer {
                 user_info?: { allowed_output_formats?: string[] };
             };
             if (result?.user_info) {
+                onAccount?.(result);
                 if (resolveXtreamPortalStatus(result) !== 'active')
                     throw new Error('Xtream account is inactive or expired.');
                 this.timezone = resolveXtreamServerTimezone(

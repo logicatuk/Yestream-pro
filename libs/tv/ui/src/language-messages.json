@@ -1534,5 +1534,71 @@
     "No se eliminó la lista.",
     "لم تُحذف القائمة.",
     "Playlist non rimossa."
+  ],
+  "Playlist expired": [
+    "Liste expirée",
+    "Lista caducada",
+    "انتهت صلاحية قائمة التشغيل",
+    "Playlist scaduta"
+  ],
+  "Playlist connection problem": [
+    "Connexion à la liste impossible",
+    "Problema de conexión con la lista",
+    "تعذّر الاتصال بقائمة التشغيل",
+    "Problema di connessione alla playlist"
+  ],
+  "Expires soon": [
+    "Expire bientôt",
+    "Caduca pronto",
+    "تنتهي الصلاحية قريبًا",
+    "Scade a breve"
+  ],
+  "Contact your IPTV provider.": [
+    "Contactez votre fournisseur IPTV.",
+    "Contacta con tu proveedor de IPTV.",
+    "تواصل مع مزود IPTV.",
+    "Contatta il tuo fornitore IPTV."
+  ],
+  "Provider has not supplied an expiry date": [
+    "Le fournisseur n’a pas indiqué de date d’expiration",
+    "El proveedor no ha indicado una fecha de caducidad",
+    "لم يحدد المزود تاريخ انتهاء الصلاحية",
+    "Il fornitore non ha indicato una data di scadenza"
+  ],
+  "Playlist status not checked": [
+    "État de la liste non vérifié",
+    "Estado de la lista sin comprobar",
+    "لم يتم التحقق من حالة القائمة",
+    "Stato della playlist da verificare"
+  ],
+  "Selected": [
+    "Sélectionnée",
+    "Seleccionada",
+    "محددة",
+    "Selezionata"
+  ],
+  "Your playlist has expired. Please contact your IPTV provider.": [
+    "Votre liste a expiré. Contactez votre fournisseur IPTV.",
+    "Tu lista ha caducado. Contacta con tu proveedor de IPTV.",
+    "انتهت صلاحية قائمة التشغيل. تواصل مع مزود IPTV.",
+    "La playlist è scaduta. Contatta il tuo fornitore IPTV."
+  ],
+  "We could not open your playlist. Check your connection or contact your IPTV provider.": [
+    "Impossible d’ouvrir votre liste. Vérifiez votre connexion ou contactez votre fournisseur IPTV.",
+    "No se pudo abrir tu lista. Comprueba la conexión o contacta con tu proveedor de IPTV.",
+    "تعذّر فتح قائمة التشغيل. تحقق من اتصالك أو تواصل مع مزود IPTV.",
+    "Impossibile aprire la playlist. Verifica la connessione o contatta il tuo fornitore IPTV."
+  ],
+  "We could not load this content. Please try again or contact your IPTV provider.": [
+    "Impossible de charger ce contenu. Réessayez ou contactez votre fournisseur IPTV.",
+    "No se pudo cargar el contenido. Reintenta o contacta con tu proveedor de IPTV.",
+    "تعذّر تحميل المحتوى. أعد المحاولة أو تواصل مع مزود IPTV.",
+    "Impossibile caricare il contenuto. Riprova o contatta il tuo fornitore IPTV."
+  ],
+  "Could not reconnect. Check your connection or contact your IPTV provider.": [
+    "Reconnexion impossible. Vérifiez votre connexion ou contactez votre fournisseur IPTV.",
+    "No se pudo reconectar. Comprueba la conexión o contacta con tu proveedor de IPTV.",
+    "تعذّر إعادة الاتصال. تحقق من اتصالك أو تواصل مع مزود IPTV.",
+    "Riconnessione non riuscita. Verifica la connessione o contatta il tuo fornitore IPTV."
   ]
 }

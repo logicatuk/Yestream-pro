@@ -65,7 +65,7 @@ export function useReconnect(options: {
         const delay = RECONNECT_DELAYS[attempts.current];
         if (delay === undefined) {
             setStatus(
-                'Automatic retries stopped. Check your server or source, then retry.'
+                'Could not reconnect. Check your connection or contact your IPTV provider.'
             );
             return;
         }

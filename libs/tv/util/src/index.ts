@@ -6,6 +6,8 @@ import {
 export type Kind = 'live' | 'movie' | 'series' | 'episode';
 export type Provider = 'xtream' | 'stalker' | 'm3u';
 export interface Source {
+    playlistStatus?: 'active' | 'expired' | 'problem';
+    playlistExpiresAt?: number;
     cloudPlaylistId?: string;
     id: string;
     name: string;

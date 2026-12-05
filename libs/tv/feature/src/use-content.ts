@@ -56,7 +56,7 @@ export function useContent(
     };
     const report = () =>
         setError(
-            'The request failed. Check your source and backend, then retry.'
+            'We could not load this content. Please try again or contact your IPTV provider.'
         );
     useLayoutEffect(() => {
         const client = provider.current;

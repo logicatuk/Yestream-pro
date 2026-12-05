@@ -71,19 +71,29 @@ export function useProvider(
         provider.current = client;
         setBusy(true);
         callbacks.current.report('');
+        function saveStatus(playlistStatus: 'active' | 'expired' | 'problem') {
+            void callbacks.current.update(d => ({
+                ...d,
+                sources: d.sources.map(s => s.id === snapshot.id && !abort.signal.aborted
+                    ? { ...s, playlistStatus, playlistExpiresAt: client.playlistExpiresAt ??
+                        (playlistStatus === 'active' ? undefined : s.playlistExpiresAt) } : s),
+            })).catch(() => undefined);
+        }
         client
             .connect(abort.signal)
             .then(() => {
                 if (!abort.signal.aborted) {
                     callbacks.current.report('');
+                    saveStatus('active');
                     setReady(retry + 1);
                 }
             })
-            .catch(() => {
-                if (!abort.signal.aborted)
-                    callbacks.current.report(
-                        'The request failed. Check your source and backend, then retry.'
-                    );
+            .catch(error => {
+                if (abort.signal.aborted) return;
+                const expired = error instanceof Error && error.message === 'Playlist expired';
+                saveStatus(expired ? 'expired' : 'problem');
+                callbacks.current.report(expired ? 'Your playlist has expired. Please contact your IPTV provider.'
+                    : 'We could not open your playlist. Check your connection or contact your IPTV provider.');
             })
             .finally(() => {
                 if (!abort.signal.aborted) setBusy(false);

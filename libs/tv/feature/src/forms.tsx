@@ -1,3 +1,4 @@
+import { PlaylistStatus } from './playlist-status';
 import { tr, TvDialog, restoreFocus } from '@iptvnator/tv/ui';
 import { useState, useEffect } from 'preact/hooks';
 import QRCode from 'qrcode';
@@ -226,7 +227,7 @@ export function Sources({ tv, pairingOnly = false, onSync }: { tv: TvModel; pair
                                             <div class="playlist-info">
                                                 <div class="playlist-title-row">
                                                     {isActive ? (
-                                                        <span class="active-indicator">{tr("● ACTIVE")}</span>
+                                                        <span class="active-indicator">{tr("Selected")}</span>
                                                     ) : null}
                                                     <span class="playlist-name">
                                                         {source.name}
@@ -235,6 +236,7 @@ export function Sources({ tv, pairingOnly = false, onSync }: { tv: TvModel; pair
                                                         {source.provider.toUpperCase()}
                                                     </span>
                                                 </div>
+                                                <PlaylistStatus source={source} />
                                                 <span class="playlist-url">
                                                     {source.url}
                                                 </span>

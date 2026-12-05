@@ -1,3 +1,4 @@
+import { PlaylistStatus } from './playlist-status';
 import { tr, tvLanguage } from '@iptvnator/tv/ui';
 import { useState, useEffect } from 'preact/hooks';
 import {
@@ -61,13 +62,14 @@ export function TvAccountDetails({
         ['Account state', tr(registration?.status?.toUpperCase() || '—')],
         ['Account expiry', date(registration?.expiresAt)],
         ['Playlist name', activeSource?.name],
-        ['Playlist expiry', date(tv.guideClient?.playlistExpiresAt)],
+
     ];
     return (
         <section class="tv-account-details">
             <h2>{tr('Account & Device')}</h2>
             <dl class="account-summary">
                 {rows.map(([label, value]) => <div key={label}><dt>{tr(label || '')}</dt><dd>{value || '—'}</dd></div>)}
+                <div><dt>{tr('Playlist expiry')}</dt><dd><PlaylistStatus source={activeSource} /></dd></div>
             </dl>
             <div class="tv-security-row">
                 <div>

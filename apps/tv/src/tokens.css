@@ -1,3 +1,4 @@
+@font-face { font-family: TvSymbols; src: url("/tv-symbols.woff") format("woff"); }
 /* Desktop graphite palette and typography, sized for television. */
 :root {
     /* Colour */
@@ -15,7 +16,7 @@
     --app-focus-ring-color: var(--tv-accent);
 
     /* Type families */
-    --tv-font-sans: 'Inter Variable', Inter, system-ui, sans-serif;
+    --tv-font-sans: TvSymbols, 'Inter Variable', Inter, system-ui, sans-serif;
     --tv-font-serif: var(--tv-font-sans);
 
     /* Type scale */

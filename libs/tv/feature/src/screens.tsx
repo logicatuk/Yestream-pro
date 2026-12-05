@@ -1,3 +1,4 @@
+import { PlaylistStatus } from './playlist-status';
 import { tr, Empty, VirtualCollection, Poster, TvIcon } from '@iptvnator/tv/ui';
 import type { TvModel } from './use-tv';
 import { HomeStatus } from './home-status';
@@ -10,13 +11,12 @@ export function Home({ tv, guide, mac, deviceKey }: {
     guide: () => void;
 }) {
     const source = tv.data.sources.find(item => item.id === tv.data.activeId);
-    const expiry = tv.guideClient?.playlistExpiresAt;
     return <section class="tv-launcher">
         <HomeStatus />
         <header class="launcher-brand"><img src="yestream-bird-white.png" alt="" /><h1>Yestream</h1></header>
         {tv.data.sources.length ? <>
             <p class="launcher-source">{tr('Current playlist')} · <strong>{source?.name ?? tr('Choose a playlist')}</strong></p>
-            <p class="launcher-expiry">{expiry ? tr('Expires on') + ' ' + new Date(expiry).toLocaleDateString() : tr('Playlist expiry unavailable')}</p>
+            <p class="launcher-expiry"><PlaylistStatus source={source} /></p>
             <div class="launcher-tiles">
                 {(['live', 'movies', 'series', 'guide'] as const).map((view, index) =>
                     <button key={view} data-focus={index === 0 ? 'nav:home' : 'home:' + view}

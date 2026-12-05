@@ -109,7 +109,7 @@ export function useTv(video: { current: HTMLVideoElement | null }) {
     }, [storageReady]);
     const recovery = useReconnect({
         key: connectionKey,
-        enabled,
+        enabled: enabled && data.sources.find(s => s.id === data.activeId)?.playlistStatus !== 'expired',
         failed: connectionFailed,
         busy,
         playing: !!playing,

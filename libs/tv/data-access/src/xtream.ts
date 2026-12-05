@@ -18,6 +18,7 @@ import {
     identity,
     withSeriesContext,
 } from '@iptvnator/tv/util';
+import { resolveXtreamPortalExpiration } from '@iptvnator/shared/interfaces';
 import type { XtreamVodDetails } from '@iptvnator/shared/interfaces';
 import { ProviderTransport } from './transport';
 interface CatalogRow {
@@ -53,10 +54,13 @@ export class XtreamProvider implements ProviderClient {
         );
     }
     async connect(signal: AbortSignal) {
-        const account = await this.client.account(signal);
-        const seconds = Number(account.user_info?.exp_date);
-        const date = new Date(seconds * 1000);
-        this.playlistExpiresAt = seconds > 0 && Number.isFinite(date.getTime()) ? date.getTime() : undefined;
+        await this.client.account(signal, account => {
+            const seconds = resolveXtreamPortalExpiration(account);
+            this.playlistExpiresAt = seconds && Number.isFinite(new Date(seconds * 1000).getTime()) ? seconds * 1000 : undefined;
+            const expired = account.user_info?.status?.trim().toLowerCase() === 'expired'
+                || (this.playlistExpiresAt !== undefined && this.playlistExpiresAt <= Date.now());
+            if (expired) throw new Error('Playlist expired');
+        });
         return this.source;
     }
     private media(
