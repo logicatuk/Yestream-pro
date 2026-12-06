@@ -11,6 +11,7 @@ import {
     buildCustomerLoginUrl,
 } from '@iptvnator/tv/data-access';
 import {
+    deviceActivationQrUrl,
     formatMacAddressInput,
     isValidKey6,
     isValidMacAddress,
@@ -30,10 +31,7 @@ export function TvExpiryGuard({
     const [msg, setMsg] = useState<string>('');
     const refreshBtnRef = useRef<HTMLButtonElement>(null);
 
-    const portalUrl =
-        registration.activateUrl ||
-        registration.portalLoginUrl ||
-        buildCustomerLoginUrl(registration.mac, registration.key6 || registration.deviceKey);
+    const portalUrl = deviceActivationQrUrl(registration.mac, registration.key6 || registration.deviceKey);
 
     useLayoutEffect(() => {
         const focusRefresh = () => refreshBtnRef.current?.focus();
@@ -44,7 +42,7 @@ export function TvExpiryGuard({
     useEffect(() => {
         let mounted = true;
         void QRCode.toDataURL(portalUrl, {
-            width: 320,
+            width: 512,
             margin: 4,
             errorCorrectionLevel: 'M',
             color: { dark: '#04060b', light: '#ffffff' },
@@ -76,7 +74,7 @@ export function TvExpiryGuard({
     }
 
     return (
-        <div class="tv-expiry-lockscreen" data-tv-modal role="alertdialog" aria-modal aria-label={tr('Subscription Expired')}>
+        <div class="tv-expiry-lockscreen tv-activation-screen" data-tv-modal role="alertdialog" aria-modal aria-label={tr('Subscription Expired')}>
             <div class="expiry-luxury-container">
                 <div class="expiry-brand-header">
                     <img

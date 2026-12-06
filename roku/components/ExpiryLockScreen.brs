@@ -52,6 +52,8 @@ sub onIdentityChanged()
         end if
     end if
 
+    onPortalUrlChanged()
+
     if m.top.statusSummary <> invalid and m.top.statusSummary <> ""
         m.statusLine.text = m.top.statusSummary
     else
@@ -62,7 +64,17 @@ end sub
 sub onPortalUrlChanged()
     url = m.top.portalUrl
     if url = invalid or url = "" then url = "https://yestream.ai.studio/"
-    m.portalLink.text = url
+    if m.top.mode = "expired"
+        url = "https://yestream.ai.studio/activate"
+        m.portalLink.text = url
+        if m.top.macAddress <> "" and m.top.deviceKey <> ""
+            url = portalLogin(m.top.macAddress, m.top.deviceKey, "/me/activate")
+        end if
+    else
+        m.portalLink.text = url
+    end if
+    if m.lastQrUrl = url then return
+    m.lastQrUrl = url
     drawPortalQr(m.qrImage, url, 5)
 end sub
 

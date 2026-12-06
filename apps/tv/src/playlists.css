@@ -992,3 +992,10 @@
 }
 .tv-lock-toggle-btn:focus { background: #38bdf8; color: #04060b; outline: none; }
 .tv-lock-toggle-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.tv-activation-screen .expiry-luxury-container { max-width: 88vw; }
+.tv-activation-screen .qr-white-card { width: 34vh; height: 34vh; }
+.tv-activation-screen .expiry-details-col { min-width: 0; }
+.tv-activation-screen .field-value-pill { font-size: 3.4vh; }
+.tv-activation-screen .field-label { font-size: 2.1vh; }
+.tv-activation-screen .portal-url-text { font-size: 2.6vh; }

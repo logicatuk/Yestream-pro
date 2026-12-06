@@ -1,6 +1,6 @@
-function portalLogin(mac as string, deviceKey as string) as string
+function portalLogin(mac as string, deviceKey as string, destination = "/me/playlists" as string) as string
     cfg = getYestreamConfig()
-    return cfg.origin + "/customer/login?mac=" + mac.EncodeUriComponent() + "&key=" + deviceKey.EncodeUriComponent() + "&redirect=/me/playlists"
+    return cfg.origin + "/customer/login?mac=" + mac.EncodeUriComponent() + "&key=" + deviceKey.EncodeUriComponent() + "&redirect=" + destination
 end function
 
 function bitXor(a as integer, b as integer) as integer

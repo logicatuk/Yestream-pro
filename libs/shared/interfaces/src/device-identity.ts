@@ -315,3 +315,11 @@ export function sanitizeKey6Input(raw: string): string {
 export function isValidKey6(raw: string): boolean {
     return /^\d{6}$/.test(raw.trim());
 }
+
+export const publicActivationPortal = 'https://yestream.ai.studio/activate';
+
+export function deviceActivationQrUrl(mac?: string | null, key?: string | null): string {
+    if (!mac || !key) return publicActivationPortal;
+    return 'https://yestream-405211835468.europe-west2.run.app/customer/login?mac=' +
+        encodeURIComponent(mac) + '&key=' + encodeURIComponent(key) + '&redirect=/me/activate';
+}

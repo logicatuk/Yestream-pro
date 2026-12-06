@@ -8,6 +8,8 @@ import { QRCodeComponent } from 'angularx-qrcode';
 import { TranslateModule } from '@ngx-translate/core';
 import { YESTREAM_CLOUD_BRIDGE } from '@iptvnator/services';
 import {
+    deviceActivationQrUrl,
+    publicActivationPortal,
     formatMacAddressInput,
     isValidKey6,
     isValidMacAddress,
@@ -418,12 +420,12 @@ import {
                             <div class="cred-field-group">
                                 <span class="field-label">{{ 'YESTREAM.WEB_PORTAL' | translate }}</span>
                                 <a
-                                    [href]="qrCodeData()"
+                                    [href]="publicActivationPortal"
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     class="portal-url-text"
                                 >
-                                    <span>{{ activateUrl() || portalUrl }}</span>
+                                    <span>{{ publicActivationPortal }}</span>
                                     <mat-icon class="external-icon">open_in_new</mat-icon>
                                 </a>
                             </div>
@@ -1115,12 +1117,8 @@ export class YestreamExpiryGuardComponent {
     readonly displayedRecoveryError = computed(() => this.validationError() || this.recoveryError());
 
     readonly portalUrl = 'https://yestream.ai.studio/';
-    readonly qrCodeData = computed(() =>
-        this.activateUrl() ||
-        (this.cloud?.portalLoginUrl && this.cloud.portalLoginUrl()
-            ? this.cloud.portalLoginUrl()
-            : this.portalUrl)
-    );
+    readonly publicActivationPortal = publicActivationPortal;
+    readonly qrCodeData = computed(() => deviceActivationQrUrl(this.mac(), this.key()));
     readonly recoveryQrUrl = computed(() =>
         this.recoveryPortalUrl() || this.activateUrl() || this.portalUrl
     );

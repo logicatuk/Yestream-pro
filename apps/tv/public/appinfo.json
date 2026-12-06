@@ -1,6 +1,6 @@
 {
     "id": "com.yestream.tv.prototype",
-    "version": "0.25.11",
+    "version": "0.25.12",
     "vendor": "Yestream",
     "type": "web",
     "main": "index.html",

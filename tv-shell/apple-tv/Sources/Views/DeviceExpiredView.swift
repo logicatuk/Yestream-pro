@@ -27,15 +27,13 @@ public struct DeviceExpiredView: View {
     }
 
     private var activationUrl: String {
-        if let custom = registration?.activateUrl, !custom.isEmpty {
-            return custom
-        }
-        if let custom = registration?.portalLoginUrl, !custom.isEmpty {
-            return custom
-        }
-        let mac = registration?.mac ?? ""
-        let key = registration?.deviceKey ?? registration?.key6 ?? ""
-        return "https://yestream.app/activate?mac=\(mac)&key=\(key)"
+        let manual = "https://yestream.ai.studio/activate"
+        guard let registration, !registration.mac.isEmpty,
+              let key = [registration.key6, registration.deviceKey].compactMap({ $0 }).first(where: { !$0.isEmpty }),
+              let mac = registration.mac.addingPercentEncoding(withAllowedCharacters: .alphanumerics),
+              let encodedKey = key.addingPercentEncoding(withAllowedCharacters: .alphanumerics)
+        else { return manual }
+        return "\(CloudSyncService.endpoint)/customer/login?mac=\(mac)&key=\(encodedKey)&redirect=/me/activate"
     }
 
     public var body: some View {
@@ -150,7 +148,7 @@ public struct DeviceExpiredView: View {
                                 .font(.system(size: 11, weight: .bold, design: .monospaced))
                                 .foregroundColor(.white.opacity(0.5))
 
-                            Text(registration?.deviceKey ?? registration?.key6 ?? "••••••")
+                            Text([registration?.key6, registration?.deviceKey].compactMap { $0 }.first { !$0.isEmpty } ?? "••••••")
                                 .font(.system(size: 20, weight: .bold, design: .monospaced))
                                 .foregroundColor(Color.cyan)
                                 .padding(.horizontal, 14)
@@ -163,7 +161,7 @@ public struct DeviceExpiredView: View {
                             Text("PORTAL URL")
                                 .font(.system(size: 10, weight: .bold, design: .monospaced))
                                 .foregroundColor(.white.opacity(0.4))
-                            Text("https://yestream.ai.studio/")
+                            Text("https://yestream.ai.studio/activate")
                                 .font(.system(size: 13, weight: .semibold))
                                 .foregroundColor(.white.opacity(0.75))
                         }

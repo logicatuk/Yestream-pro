@@ -1,27 +1,9 @@
+import { deviceActivationQrUrl } from '@iptvnator/shared/interfaces/device-identity';
+import { loadStoredTvRegistration } from '@iptvnator/tv/data-access';
 import { tr } from '@iptvnator/tv/ui';
 import { useState, useRef, useEffect, useLayoutEffect } from 'preact/hooks';
 import QRCode from 'qrcode';
 import { TvModel } from './use-tv';
-
-/** Derives a stable MAC-like display string from the backend URL. */
-function deriveMac(seed: string): string {
-    let h = 0x811c9dc5;
-    for (let i = 0; i < seed.length; i++) {
-        h ^= seed.charCodeAt(i);
-        h = (h * 0x01000193) >>> 0;
-    }
-    const hex = (h >>> 0).toString(16).padStart(8, '0').toUpperCase();
-    return `YE:ST:${hex.slice(0, 2)}:${hex.slice(2, 4)}:${hex.slice(4, 6)}:${hex.slice(6, 8)}`;
-}
-
-function deriveKey(seed: string): string {
-    let h = 0x9e3779b9;
-    for (let i = 0; i < seed.length; i++) {
-        h ^= seed.charCodeAt(i);
-        h = (h * 0x01000193) >>> 0;
-    }
-    return String((h >>> 0) % 900000 + 100000);
-}
 
 /** Full-screen expiry lock shown when the Yestream subscription has expired.
  *  Displays QR, MAC, Key, and a "Check Status" button that re-verifies. */
@@ -31,9 +13,10 @@ export function ExpiryLock({ tv }: { tv: TvModel }) {
     const [checkResult, setCheckResult] = useState('');
     const btnRef = useRef<HTMLButtonElement>(null);
 
-    const mac = deriveMac(tv.data.backend || window.location.hostname);
-    const deviceKey = deriveKey(tv.data.backend || window.location.hostname);
-    const renewUrl = 'yestream.tv/renew';
+    const registration = loadStoredTvRegistration();
+    const mac = registration?.mac || '';
+    const deviceKey = registration?.key6 || registration?.deviceKey || '';
+    const url = deviceActivationQrUrl(mac, deviceKey);
 
     // Auto-focus the check button on mount
     useLayoutEffect(() => {
@@ -42,18 +25,15 @@ export function ExpiryLock({ tv }: { tv: TvModel }) {
 
     // Generate QR for the renewal/portal URL
     useEffect(() => {
-        const url = tv.data.backend
-            ? `${tv.data.backend}/renew?mac=${encodeURIComponent(mac)}&key=${deviceKey}`
-            : `https://${renewUrl}`;
         QRCode.toDataURL(url, {
-            width: 240,
+            width: 512,
             margin: 3,
             errorCorrectionLevel: 'M',
             color: { dark: '#ffffff', light: '#0d1a14' },
         })
             .then(setQr)
             .catch(() => undefined);
-    }, [tv.data.backend]);
+    }, [url]);
 
     async function checkStatus() {
         setChecking(true);
@@ -82,7 +62,7 @@ export function ExpiryLock({ tv }: { tv: TvModel }) {
     }
 
     return (
-        <div class="expiry-lock" role="alertdialog" aria-label={tr("Subscription Expired")} aria-modal>
+        <div class="expiry-lock tv-expiry-lockscreen tv-activation-screen" role="alertdialog" aria-label={tr("Subscription Expired")} aria-modal>
             <div class="expiry-luxury-container">
                 {/* 1. BRAND HEADER (Authentic white origami bird logo) */}
                 <div class="expiry-brand-header">
