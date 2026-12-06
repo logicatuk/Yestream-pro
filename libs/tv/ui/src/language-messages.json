@@ -1,4 +1,7 @@
-{
+{"Loading trailer…": ["Chargement de la bande-annonce…", "Cargando tráiler…", "جارٍ تحميل الإعلان…", "Caricamento trailer…"], "Open in YouTube": ["Ouvrir dans YouTube", "Abrir en YouTube", "فتح في YouTube", "Apri in YouTube"], "This trailer could not play inside Yestream.": ["Impossible de lire cette bande-annonce dans Yestream.", "No se pudo reproducir el tráiler en Yestream.", "تعذر تشغيل الإعلان داخل Yestream.", "Impossibile riprodurre il trailer in Yestream."],
+  "YouTube could not open this trailer. Scan to watch on your phone.": ["YouTube ne peut pas ouvrir cette bande-annonce. Scannez pour la voir sur votre téléphone.", "YouTube no pudo abrir el tráiler. Escanea para verlo en tu teléfono.", "تعذر فتح الإعلان في YouTube. امسح الرمز لمشاهدته على هاتفك.", "YouTube non ha aperto il trailer. Scansiona per guardarlo sul telefono."],
+  "Watch trailer": ["Voir la bande-annonce", "Ver tráiler", "شاهد الإعلان الترويجي", "Guarda il trailer"],
+  "Watch on phone": ["Voir sur téléphone", "Ver en el teléfono", "شاهد على الهاتف", "Guarda sul telefono"],
   "Home": [
     "Accueil",
     "Inicio",

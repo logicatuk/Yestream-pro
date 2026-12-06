@@ -1,5 +1,5 @@
 import { ChannelCard } from './channel-card';
-import { displayTitle, Media } from '@iptvnator/tv/util';
+import { displayTitle, editionLanguage, Media } from '@iptvnator/tv/util';
 export * from './focus';
 export function Poster({
     item,
@@ -26,6 +26,7 @@ export function Poster({
                 {...attributes}
             />
         );
+    const language = editionLanguage(item);
     const rating = Number(item.metadata?.rating ?? item.raw?.rating);
     return (
         <button
@@ -45,6 +46,7 @@ export function Poster({
                         }}
                     />
                 ) : null}
+                {language && <span class="edition-badge">{language}</span>}
                 {rating > 0 && rating <= 10 && <span class="poster-rating">★ {rating.toFixed(1)}</span>}
                 <span class="poster-fallback">{displayTitle(item.title)}</span>
 

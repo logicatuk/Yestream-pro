@@ -30,6 +30,7 @@ export interface Source {
     m3uItems?: Record<string, unknown>[];
     libraryId?: string;
 }
+export { editionLanguage } from './edition-language';
 export interface Media {
     id: string;
     sourceId: string;
@@ -55,6 +56,7 @@ export interface Media {
     parentSeries?: Media;
     metadata?: {
         tmdbId: number;
+        trailerUrl?: string;
         cast: {
             name: string;
             character?: string;

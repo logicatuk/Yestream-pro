@@ -14,6 +14,7 @@ import {
     seriesAction,
     episodeCode,
 } from '@iptvnator/tv/util';
+import { TrailerAction } from './trailer-action';
 import { MetadataCredits } from './metadata-credits';
 import { MetadataChips } from './metadata-chips';
 import { useEpisodeMetadata } from './use-episode-metadata';
@@ -131,6 +132,7 @@ export function Detail({
                                 {resumeLabel(position)} ▶
                             </button>
                         ) : null}
+                        {(item.kind === 'series' || item.kind === 'movie') && <TrailerAction key={item.id} item={item} />}
                         {item.kind !== 'series' &&
                         watchState(position) === 'in-progress' ? (
                             <button

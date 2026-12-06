@@ -15,6 +15,7 @@
     <name>Yestream TV</name>
     <icon src="icon.png" />
     <content src="index.html" />
+    <tizen:privilege name="http://tizen.org/privilege/application.launch" />
     <access origin="*" subdomains="true" />
     <tizen:privilege name="http://tizen.org/privilege/internet" />
     <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice" />

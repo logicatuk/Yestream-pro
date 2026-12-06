@@ -106,6 +106,7 @@ export function verifyTizenPackage(input) {
             ).sort(),
             [
                 'http://developer.samsung.com/privilege/productinfo',
+                'http://tizen.org/privilege/application.launch',
                 'http://tizen.org/privilege/internet',
                 'http://tizen.org/privilege/tv.inputdevice',
             ]

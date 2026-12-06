@@ -24,6 +24,7 @@ import {
     tmdbStillUrl,
 } from '@iptvnator/shared/tmdb';
 import {
+    youtubeEmbedUrl,
     pickSeasonMarkedTitle,
     resolveEnrichmentSeasonNumber,
     parseFacetYear,
@@ -140,6 +141,11 @@ export class TvMetadata {
                     item,
                     failed: !signal.aborted && (failed || abort.aborted),
                 };
+            const trailers = details.videos?.results?.filter(video =>
+                video.site === 'YouTube' && video.type === 'Trailer' && youtubeEmbedUrl(video.key));
+            const trailer = trailers?.find(video => video.official &&
+                video.iso_639_1 === runtime.language().split('-')[0]) ??
+                trailers?.find(video => video.official) ?? trailers?.[0];
             return {
                 item: {
                     ...item,
@@ -155,6 +161,7 @@ export class TvMetadata {
                             : details.overview?.trim() || item.description,
                     metadata: {
                         tmdbId: details.id,
+                        trailerUrl: youtubeEmbedUrl(trailer?.key) ?? undefined,
                         cast: enrichedCast(
                             item.kind === 'movie'
                                 ? topCast(details.credits)
