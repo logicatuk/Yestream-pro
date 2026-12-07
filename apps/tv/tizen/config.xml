@@ -2,8 +2,8 @@
 <widget
     xmlns="http://www.w3.org/ns/widgets"
     xmlns:tizen="http://tizen.org/ns/widgets"
-    id="https://github.com/4gray/yestream/tv"
-    version="__TV_VERSION__"
+    id="https://yestream.ai.studio"
+    version="1.0.0"
     viewmodes="maximized"
 >
     <tizen:application
@@ -20,6 +20,7 @@
     <tizen:privilege name="http://tizen.org/privilege/internet" />
     <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice" />
     <tizen:privilege name="http://developer.samsung.com/privilege/productinfo" />
+    <feature name="http://tizen.org/feature/screen.size.all" />
     <tizen:setting
         screen-orientation="landscape"
         context-menu="disable"
