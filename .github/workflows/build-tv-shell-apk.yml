@@ -218,6 +218,10 @@ jobs:
           OUT="yestream-android-${VERSION}.apk"
           mkdir -p ../../dist
           cp "$APK" "../../dist/$OUT"
+          ./gradlew --no-daemon :app:bundleRelease
+          AAB=app/build/outputs/bundle/release/app-release.aab
+          test -f "$AAB"
+          cp "$AAB" "../../dist/yestream-android-${VERSION}.aab"
           ./gradlew --no-daemon :app:assembleRelease -PyestreamFireTv
           cp "$APK" "../../dist/yestream-fire-tv-${VERSION}.apk"
           cp app/build/generated/media3Ffmpeg/source/ffmpeg-*.tar.xz ../../dist/ 2>/dev/null || true
@@ -237,6 +241,13 @@ jobs:
         with:
           name: yestream-fire-tv-${{ steps.apk.outputs.version }}.apk
           path: dist/yestream-fire-tv-${{ steps.apk.outputs.version }}.apk
+          if-no-files-found: error
+
+      - name: Upload Google Play AAB
+        uses: actions/upload-artifact@v7
+        with:
+          name: yestream-android-${{ steps.apk.outputs.version }}.aab
+          path: dist/yestream-android-${{ steps.apk.outputs.version }}.aab
           if-no-files-found: error
 
   release:
