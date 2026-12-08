@@ -1,0 +1,100 @@
+name: Build Windows EXE
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - ".github/workflows/build-windows-exe.yml"
+      - "electron-builder.json"
+      - "apps/electron-backend/**"
+      - "apps/web/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6.1.0
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Resolve pinned Windows Embedded MPV runtime
+        id: windows-embedded-mpv-runtime-pin
+        shell: bash
+        run: node tools/embedded-mpv/windows-runtime-pin.mjs --github-output
+
+      - name: Stage Windows embedded MPV runtime
+        shell: bash
+        env:
+          WINDOWS_RUNTIME_URL: ${{ steps.windows-embedded-mpv-runtime-pin.outputs.url }}
+          WINDOWS_RUNTIME_SHA256: ${{ steps.windows-embedded-mpv-runtime-pin.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          pnpm embedded-mpv:stage-runtime:windows-archive -- "${WINDOWS_RUNTIME_URL}" "${WINDOWS_RUNTIME_SHA256}"
+
+      - name: Build web frontend
+        env:
+          NX_TASKS_RUNNER_DYNAMIC_OUTPUT: false
+        run: pnpm nx build web --skip-nx-cache
+
+      - name: Build backend & embedded MPV
+        env:
+          IPTVNATOR_EMBEDDED_MPV_PLATFORM: win32
+          IPTVNATOR_EMBEDDED_MPV_ARCH: x64
+          IPTVNATOR_REQUIRE_EMBEDDED_MPV: "1"
+        run: pnpm run build:backend
+
+      - name: Set Windows x64 target and cache Electron release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          node tools/testing/electron/cache-electron-release.mjs win32 x64
+          node --input-type=commonjs <<'NODE'
+          const fs = require('node:fs');
+          const pkg = JSON.parse(fs.readFileSync('electron-builder.json', 'utf8'));
+          const targets = Array.isArray(pkg.win?.target) ? pkg.win.target : [];
+          for (const target of targets) {
+            if (target && typeof target === 'object') {
+              target.arch = ['x64'];
+            }
+          }
+          pkg.electronDownload = {
+            force: false,
+            checksums: require('electron/checksums.json'),
+          };
+          fs.writeFileSync('electron-builder.json', JSON.stringify(pkg, null, 4) + '\n');
+          NODE
+
+      - name: Make Windows NSIS installer (.exe)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IPTVNATOR_EMBEDDED_MPV_PLATFORM: win32
+          IPTVNATOR_EMBEDDED_MPV_ARCH: x64
+          IPTVNATOR_REQUIRE_EMBEDDED_MPV: "1"
+        run: pnpm run make:app -- --publishPolicy=never
+
+      - name: Upload Windows .exe installer artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: yestream-windows-x64-setup
+          path: dist/executables/*.exe
+          if-no-files-found: error
