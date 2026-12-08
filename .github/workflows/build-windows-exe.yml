@@ -6,6 +6,7 @@ on:
     branches: [master]
     paths:
       - ".github/workflows/build-windows-exe.yml"
+      - "tools/embedded-mpv/**"
       - "electron-builder.json"
       - "apps/electron-backend/**"
       - "apps/web/**"
