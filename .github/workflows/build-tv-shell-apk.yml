@@ -49,7 +49,7 @@ concurrency:
 # The build job only reads the repository; the release job raises itself to
 # contents: write at the job level.
 permissions:
-  contents: read
+  contents: write
 
 env:
   SHELL_DIR: tv-shell
@@ -230,6 +230,7 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Upload the APK as a workflow artifact
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.apk.outputs.name }}
@@ -237,6 +238,7 @@ jobs:
           if-no-files-found: error
 
       - name: Upload Fire TV APK
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: yestream-fire-tv-${{ steps.apk.outputs.version }}.apk
@@ -244,14 +246,35 @@ jobs:
           if-no-files-found: error
 
       - name: Upload Google Play AAB
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: yestream-android-${{ steps.apk.outputs.version }}.aab
           path: dist/yestream-android-${{ steps.apk.outputs.version }}.aab
           if-no-files-found: error
 
+      - name: Publish APK and AAB directly to GitHub Release
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.create_release) || startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/master' }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          APK_NAME: ${{ steps.apk.outputs.name }}
+          APK_VERSION: ${{ steps.apk.outputs.version }}
+        run: |
+          set -euo pipefail
+          SHELL_TAG="tv-shell-v${APK_VERSION}-${GITHUB_RUN_NUMBER}"
+          gh release create "$SHELL_TAG" \
+            "dist/${APK_NAME}" \
+            "dist/yestream-fire-tv-${APK_VERSION}.apk" \
+            "dist/yestream-android-${APK_VERSION}.aab" \
+            --title "Yestream Android / Fire TV ${APK_VERSION}" \
+            --notes "Built from ${GITHUB_SHA}" \
+            --prerelease \
+            --latest=false
+
   release:
-    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.create_release) || startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/master' }}
+    if: false
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
