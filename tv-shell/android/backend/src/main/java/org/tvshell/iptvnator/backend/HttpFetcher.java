@@ -44,11 +44,11 @@ public class HttpFetcher {
     private static final int MAX_REDIRECTS = 5;
     /**
      * A provider answer costs several times its size (bytes, a String, the record built from
-     * it, the serialised response), so the cap follows the heap: an eighth of it, 64 MB at most
-     * (32 MB on the 256 MB largeHeap of a 1 GB stick). Exhausting the heap would not stay on the
+     * it, the serialised response), so the cap follows the heap: a quarter of it, 128 MB at most
+     * (64 MB on the 256 MB largeHeap of a 1 GB stick). Exhausting the heap would not stay on the
      * request thread: any other thread's allocation could fail and take the whole app down.
      */
-    static final long MAX_BODY_BYTES = Math.min(64L * 1024 * 1024, Runtime.getRuntime().maxMemory() / 8);
+    static final long MAX_BODY_BYTES = Math.min(128L * 1024 * 1024, Runtime.getRuntime().maxMemory() / 4);
     private static final Charset UTF8 = Charset.forName("UTF-8");
 
     /** The body exceeds the cap (declared up front, or found while reading). */

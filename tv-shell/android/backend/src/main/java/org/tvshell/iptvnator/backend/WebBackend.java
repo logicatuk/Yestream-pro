@@ -29,8 +29,9 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class WebBackend {
 
-    public static final int TIMEOUT_PLAYLIST_MS = 30_000;
-    public static final int TIMEOUT_XTREAM_MS = 30_000;
+    public static final int TIMEOUT_PLAYLIST_MS = 120_000;
+    public static final int TIMEOUT_XTREAM_MS = 120_000;
+    public static final int TIMEOUT_XTREAM_TEST_MS = 30_000;
     public static final int TIMEOUT_STALKER_MS = 15_000;
     public static final int TIMEOUT_STALKER_CREATE_LINK_MS = 30_000;
     private static final Charset UTF8 = Charset.forName("UTF-8");
@@ -209,7 +210,7 @@ public class WebBackend {
             if (userAgent != null) headers.put("User-Agent", userAgent);
             String requestUrl = PortalUrls.withQuery(PortalUrls.xtreamApiUrl(base), params);
             HttpFetcher.Result result = connectionTest
-                ? fetcher.testConnection(requestUrl, headers, TIMEOUT_XTREAM_MS)
+                ? fetcher.testConnection(requestUrl, headers, TIMEOUT_XTREAM_TEST_MS)
                 : fetcher.get(requestUrl, headers, TIMEOUT_XTREAM_MS);
             Map<String, Object> out = Json.object();
             out.put("action", action);

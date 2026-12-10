@@ -35,8 +35,8 @@ public class HttpFetcherTest {
     }
 
     public void testBodyCapFollowsTheHeapAndRejectsEarly() throws Exception {
-        assertTrue("cap at most 64 MB", HttpFetcher.MAX_BODY_BYTES <= 64L * 1024 * 1024);
-        assertTrue("cap at most an eighth of the heap", HttpFetcher.MAX_BODY_BYTES <= Runtime.getRuntime().maxMemory() / 8);
+        assertTrue("cap at most 128 MB", HttpFetcher.MAX_BODY_BYTES <= 128L * 1024 * 1024);
+        assertTrue("cap at most a quarter of the heap", HttpFetcher.MAX_BODY_BYTES <= Runtime.getRuntime().maxMemory() / 4);
         byte[] ten = "0123456789".getBytes("UTF-8");
         assertEquals("declared size sizes the buffer", 10, Integer.valueOf(HttpFetcher.readAll(new ByteArrayInputStream(ten), 10, 10).length));
         assertEquals("unknown size", 10, Integer.valueOf(HttpFetcher.readAll(new ByteArrayInputStream(ten), -1, 10).length));
