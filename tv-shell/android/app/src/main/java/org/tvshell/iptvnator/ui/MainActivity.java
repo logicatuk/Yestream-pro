@@ -62,10 +62,13 @@ public class MainActivity extends Activity {
 
     private void preferLandscapeOnPhone() {
         Configuration config = getResources().getConfiguration();
-        if ((config.uiMode & Configuration.UI_MODE_TYPE_MASK) != Configuration.UI_MODE_TYPE_NORMAL
-                || config.smallestScreenWidthDp >= 600) return;
+        if ((config.uiMode & Configuration.UI_MODE_TYPE_MASK) == Configuration.UI_MODE_TYPE_TELEVISION) {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+            return;
+        }
 
-        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        // Allow phones and tablets to auto-rotate between landscape and portrait.
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_USER);
     }
 
     private static final int NATIVE_PLAYBACK_REQUEST = 7103;
