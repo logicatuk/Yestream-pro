@@ -4,11 +4,15 @@ schema-version = 1
 title = "Yestream TV"
 icon = "@image/yestream.png"
 version = "__TV_VERSION__"
-id = "com.yestream.tv"
+id = "com.yestream.app"
+
+[os.version]
+min = "2.0"
+target = "2.0"
 
 [components]
 [[components.interactive]]
-id = "com.yestream.tv.main"
+id = "com.yestream.app.main"
 runtime-module = "/com.amazon.kepler.keplerscript.runtime.loader_2@IKeplerScript_2_0"
 launch-type = "singleton"
 categories = ["com.amazon.category.main"]
@@ -44,6 +48,8 @@ id = "com.amazon.drm.crypto"
 id = "com.amazon.kepler.ucc.publisher"
 
 [needs]
+[[needs.module]]
+id = "/com.amazon.vega.os@IVega_2_0"
 [[needs.privilege]]
 id = "com.amazon.privilege.security.file-sharing"
 

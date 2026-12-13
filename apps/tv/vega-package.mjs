@@ -29,6 +29,7 @@ export function stageVegaPackage(workspace) {
     cpSync(resolve(workspace, 'apps/tv/vega/assets/image'), input + '/assets/image', {
         recursive: true,
     });
+    writeFileSync(input + '/assets/kepler-sdk-version', '2.0.15159');
     const template = readFileSync(
         resolve(workspace, 'apps/tv/vega/manifest.toml'),
         'utf8'
@@ -73,7 +74,7 @@ export function verifyVegaPackage(input) {
     );
     const manifest = readFileSync(input + '/manifest.toml', 'utf8');
     assert.match(manifest, /schema-version\s*=\s*1/);
-    assert.match(manifest, /id\s*=\s*"com\.yestream\.tv"/);
+    assert.match(manifest, /id\s*=\s*"com\.yestream\.app"/);
     assert.match(manifest, /categories\s*=\s*\[.*"com\.amazon\.category\.main".*\]/);
     assert.ok(
         existsSync(input + '/icon.png'),
