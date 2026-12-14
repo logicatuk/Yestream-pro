@@ -63,6 +63,7 @@ jobs:
           };
           fs.writeFileSync('electron-builder.json', JSON.stringify(pkg, null, 4) + '\n');
           NODE
+          rm -f dist/apps/electron-backend/native/embedded-mpv-runtime.json
           pnpm run make:app -- --publishPolicy=never
 
       - name: Publish Linux packages to GitHub Release
