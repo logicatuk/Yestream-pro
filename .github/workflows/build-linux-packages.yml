@@ -54,20 +54,16 @@ jobs:
           pkg.linux.target = [
             { target: 'AppImage', arch: ['x64'] },
             { target: 'deb', arch: ['x64'] },
-            { target: 'snap', arch: ['x64'] },
             { target: 'tar.gz', arch: ['x64'] }
           ];
+          pkg.asarUnpack = (pkg.asarUnpack || []).filter((p) => !p.includes('embedded-mpv-runtime.json'));
           pkg.electronDownload = {
             force: false,
             checksums: require('electron/checksums.json'),
           };
           fs.writeFileSync('electron-builder.json', JSON.stringify(pkg, null, 4) + '\n');
           NODE
-          pnpm nx run electron-backend:generate-builder-metadata
-          pnpm nx run web-backend:build
-          pnpm nx run web:build-hosted
-          rm -f dist/apps/electron-backend/native/embedded-mpv-runtime.json
-          ./node_modules/.bin/electron-builder --linux --x64 --publish never
+          pnpm run make:app -- --publishPolicy=never
 
       - name: Publish Linux packages to GitHub Release
         env:
