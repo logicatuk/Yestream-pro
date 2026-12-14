@@ -63,8 +63,11 @@ jobs:
           };
           fs.writeFileSync('electron-builder.json', JSON.stringify(pkg, null, 4) + '\n');
           NODE
+          pnpm nx run electron-backend:generate-builder-metadata
+          pnpm nx run web-backend:build
+          pnpm nx run web:build-hosted
           rm -f dist/apps/electron-backend/native/embedded-mpv-runtime.json
-          pnpm run make:app -- --publishPolicy=never
+          ./node_modules/.bin/electron-builder --linux --x64 --publish never
 
       - name: Publish Linux packages to GitHub Release
         env:
