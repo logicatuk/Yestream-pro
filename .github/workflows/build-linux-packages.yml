@@ -1,0 +1,80 @@
+name: Build Linux Packages
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - ".github/workflows/build-linux-packages.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6.1.0
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build web frontend
+        env:
+          NX_TASKS_RUNNER_DYNAMIC_OUTPUT: false
+        run: pnpm nx build web --skip-nx-cache
+
+      - name: Build backend
+        env:
+          IPTVNATOR_REQUIRE_EMBEDDED_MPV: "0"
+        run: pnpm run build:backend
+
+      - name: Cache Electron release & package Linux targets (.AppImage, .deb, .snap, .tar.gz)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IPTVNATOR_REQUIRE_EMBEDDED_MPV: "0"
+        run: |
+          set -euo pipefail
+          node tools/testing/electron/cache-electron-release.mjs linux x64
+          node --input-type=commonjs <<'NODE'
+          const fs = require('node:fs');
+          const pkg = JSON.parse(fs.readFileSync('electron-builder.json', 'utf8'));
+          pkg.linux = pkg.linux || {};
+          pkg.linux.target = [
+            { target: 'AppImage', arch: ['x64'] },
+            { target: 'deb', arch: ['x64'] },
+            { target: 'snap', arch: ['x64'] },
+            { target: 'tar.gz', arch: ['x64'] }
+          ];
+          pkg.electronDownload = {
+            force: false,
+            checksums: require('electron/checksums.json'),
+          };
+          fs.writeFileSync('electron-builder.json', JSON.stringify(pkg, null, 4) + '\n');
+          NODE
+          pnpm run make:app -- --publishPolicy=never
+
+      - name: Publish Linux packages to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          TAG="linux-v${GITHUB_RUN_NUMBER}"
+          FILES=$(find dist/executables -maxdepth 1 -type f \( -name "*.AppImage" -o -name "*.deb" -o -name "*.snap" -o -name "*.tar.gz" \))
+          gh release create "$TAG" $FILES \
+            --title "Yestream Linux ${TAG}" \
+            --notes "Built from ${GITHUB_SHA}" \
+            --prerelease \
+            --latest=false
