@@ -1,0 +1,64 @@
+name: Linux ARM64 store packages
+on:
+  push:
+    branches: [build/linux-arm64-artifacts]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 50
+    env:
+      NX_DAEMON: 'false'
+      NX_TUI: 'false'
+      IPTVNATOR_REQUIRE_EMBEDDED_MPV: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build desktop payload and Linux packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node tools/testing/electron/cache-electron-release.mjs linux arm64
+          node - <<'JS'
+          const fs = require('node:fs');
+          const config = require('./electron-builder.json');
+          config.linux.target = ['AppImage', 'deb'].map(target => ({target, arch: ['arm64']}));
+          fs.writeFileSync('electron-builder.json', JSON.stringify(config));
+          JS
+          pnpm nx build web
+          pnpm run make:app -- --publishPolicy=never
+      - name: Package strict Snap
+        run: |
+          sudo snap install snapcraft --classic
+          mkdir -p "$RUNNER_TEMP/ys-snap/snap/gui"
+          cp packaging/snap/snapcraft.yaml "$RUNNER_TEMP/ys-snap/snap/"
+          cp -a dist/executables/linux-arm64-unpacked "$RUNNER_TEMP/ys-snap/payload"
+          cp packaging/flathub/net.yestream.Yestream.png "$RUNNER_TEMP/ys-snap/snap/gui/yestream.png"
+          sed 's|^Icon=.*|Icon=${SNAP}/meta/gui/yestream.png|' packaging/flathub/*.desktop > "$RUNNER_TEMP/ys-snap/snap/gui/yestream.desktop"
+          cd "$RUNNER_TEMP/ys-snap"
+          sudo /snap/bin/snapcraft pack --destructive-mode
+          cp *.snap "$GITHUB_WORKSPACE/dist/executables/"
+      - name: Verify and assemble artifacts
+        run: |
+          mkdir -p release/flathub
+          cp dist/executables/*.{snap,deb,AppImage} release/
+          cp packaging/flathub/* release/flathub/
+          cd release
+          dpkg-deb -f *.deb Package Architecture Version
+          unsquashfs -cat *.snap meta/snap.yaml
+          cp *.AppImage flathub/
+          hash=$(sha256sum *.AppImage | cut -d' ' -f1)
+          sed -i "s/^        sha256: .*/        sha256: $hash/" flathub/*.yml
+          sha256sum *.AppImage *.deb *.snap > SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Yestream-Linux-ARM64
+          path: release/
+          compression-level: 0
