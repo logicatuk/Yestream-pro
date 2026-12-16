@@ -90,6 +90,7 @@
     },
     "linux": {
         "category": "Video",
+        "description": "Yestream plays media from playlists and services you configure. Bring your own authorized sources. Channels, subscriptions, and media are not included.",
         "executableName": "yestream",
         "executableArgs": ["--ozone-platform=x11"],
         "target": [
@@ -160,7 +161,7 @@
         "base": "core22",
         "confinement": "strict",
         "grade": "stable",
-        "summary": "IPTV application for M3U playlists, Xtream Codes API, and Stalker portals",
+        "summary": "Play media from your own playlists",
         "executableArgs": ["--ozone-platform=x11"],
         "plugs": [
             "default",

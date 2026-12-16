@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Yestream
+Comment=Play media from your own playlists
+Exec=yestream
+Icon=net.yestream.Yestream
+Terminal=false
+Categories=AudioVideo;Player;Video;

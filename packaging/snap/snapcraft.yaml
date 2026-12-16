@@ -1,0 +1,26 @@
+name: yestream
+version: '0.25.1'
+summary: Play media from your own playlists
+description: |
+  Yestream plays live TV, movies, and series from playlists and services
+  you configure. Bring your own authorized sources. Channels, subscriptions,
+  and media are not included.
+base: core24
+grade: stable
+confinement: strict
+license: MIT
+platforms:
+  arm64:
+apps:
+  yestream:
+    command: player/yestream
+    extensions: [gnome]
+    plugs: [network, network-bind, home, audio-playback, browser-support]
+parts:
+  player:
+    plugin: dump
+    source: payload
+    organize:
+      '*': player/
+    prime:
+      - -player/chrome-sandbox
