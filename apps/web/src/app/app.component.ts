@@ -26,7 +26,9 @@ import { EpgProgressPanelComponent } from '@iptvnator/ui/epg/progress-panel';
 // library (channel lists, EPG, forms, date-fns) on the initial path.
 import { WindowControlsComponent } from '@iptvnator/ui/components/window-controls';
 import { PlaylistActions, selectAllPlaylistsMeta } from '@iptvnator/m3u-state';
-import { filter, take } from 'rxjs';
+import { EMPTY, catchError, concatMap, defer, filter, merge, take } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { WebPlaylistsService, reconcileDemoPlaylist } from './services/demo-playlist';
 import {
     DataService,
     ParentalLockService,
@@ -137,6 +139,17 @@ export class AppComponent implements OnInit {
     private readonly DEFAULT_LANG = Language.ENGLISH;
 
     constructor() {
+        const playlists = inject(WebPlaylistsService);
+        merge(this.actions$.pipe(ofType(PlaylistActions.loadPlaylistsSuccess)), playlists.imported)
+            .pipe(
+                concatMap(() => defer(() => reconcileDemoPlaylist(playlists, localStorage)).pipe(
+                    catchError(() => EMPTY)
+                )),
+                takeUntilDestroyed()
+            )
+            .subscribe(changed => {
+                if (changed) this.store.dispatch(PlaylistActions.loadSharedPlaylists());
+            });
         startAppMenuActions();
         syncDocumentLanguage();
 

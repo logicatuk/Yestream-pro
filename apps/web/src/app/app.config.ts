@@ -1,3 +1,4 @@
+import { WebPlaylistsService } from './services/demo-playlist';
 import { HISTORY_PLAYLIST_BRIDGE } from '@iptvnator/services/history-events';
 import { historyPlaylistBridgeFactory } from './services/history-sync.providers';
 import { FAVORITES_PLAYLIST_BRIDGE } from '@iptvnator/services/favorites-events';
@@ -37,6 +38,7 @@ import {
 import { STALKER_PLAYLIST_CONNECTION_EDITOR } from '@iptvnator/playlist/shared/ui/stalker-connection-editor';
 import { provideXtreamDataSource } from '@iptvnator/portal/xtream/data-access';
 import {
+    PlaylistsService,
     provideParentalLockPlaylistCleanup,
     DataService,
     YESTREAM_CLOUD_BRIDGE,
@@ -96,6 +98,8 @@ export function DataFactory() {
 
 export const appConfig: ApplicationConfig = {
     providers: [
+        WebPlaylistsService,
+        { provide: PlaylistsService, useExisting: WebPlaylistsService },
         provideZonelessChangeDetection(),
         provideRouter(routes, withComponentInputBinding()),
         // No provideAnimations(): nothing declares an Angular animation
