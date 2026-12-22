@@ -101,6 +101,8 @@ jobs:
             publisherDisplayName: escapeXml(process.env.PUBLISHER_DISPLAY_NAME),
             displayName: escapeXml(process.env.DISPLAY_NAME),
             languages: ['en-US'],
+            minVersion: '10.0.17763.0',
+            maxVersionTested: '10.0.22621.0',
           };
           pkg.electronDownload = {
             force: false,
