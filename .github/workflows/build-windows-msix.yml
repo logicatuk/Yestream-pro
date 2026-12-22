@@ -84,16 +84,22 @@ jobs:
           node tools/testing/electron/cache-electron-release.mjs win32 x64
           node --input-type=commonjs <<'NODE'
           const fs = require('node:fs');
+          const escapeXml = (s) =>
+            String(s)
+              .replace(/&/g, '&amp;')
+              .replace(/</g, '&lt;')
+              .replace(/>/g, '&gt;')
+              .replace(/"/g, '&quot;');
           const pkg = JSON.parse(fs.readFileSync('electron-builder.json', 'utf8'));
-          pkg.productName = process.env.DISPLAY_NAME;
+          pkg.productName = 'Yestream';
           pkg.win = pkg.win || {};
           pkg.win.target = [{ target: 'appx', arch: ['x64'] }];
           pkg.appx = {
             applicationId: 'YestreamTVMediaPlayer',
             identityName: process.env.IDENTITY_NAME,
             publisher: process.env.PUBLISHER,
-            publisherDisplayName: process.env.PUBLISHER_DISPLAY_NAME,
-            displayName: process.env.DISPLAY_NAME,
+            publisherDisplayName: escapeXml(process.env.PUBLISHER_DISPLAY_NAME),
+            displayName: escapeXml(process.env.DISPLAY_NAME),
             languages: ['en-US'],
           };
           pkg.electronDownload = {
@@ -110,6 +116,18 @@ jobs:
           IPTVNATOR_EMBEDDED_MPV_ARCH: x64
           IPTVNATOR_REQUIRE_EMBEDDED_MPV: "1"
         run: pnpm run make:app -- --publishPolicy=never
+
+      - name: Dump AppxManifest.xml on failure
+        if: failure()
+        shell: pwsh
+        run: |
+          $manifest = "dist\executables\__appx-x64\AppxManifest.xml"
+          if (Test-Path $manifest) {
+            Write-Host "=== AppxManifest.xml ==="
+            Get-Content $manifest
+          } else {
+            Write-Host "No AppxManifest.xml found at $manifest"
+          }
 
       - name: Create .msixbundle with Windows SDK makeappx
         shell: pwsh
