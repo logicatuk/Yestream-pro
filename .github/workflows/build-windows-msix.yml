@@ -1,0 +1,140 @@
+name: Build Windows MSIX Bundle
+
+on:
+  workflow_dispatch:
+    inputs:
+      identity_name:
+        description: "Exact Package/Identity/Name from Microsoft Partner Center"
+        required: true
+        type: string
+      publisher:
+        description: "Exact Package/Identity/Publisher (CN=...) from Microsoft Partner Center"
+        required: true
+        type: string
+      publisher_display_name:
+        description: "Publisher Display Name"
+        required: false
+        default: "Sendrevo LLC"
+        type: string
+      display_name:
+        description: "Product Display Name"
+        required: false
+        default: "Yestream - TV & Media Player"
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-msix:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6.1.0
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Resolve pinned Windows Embedded MPV runtime
+        id: windows-embedded-mpv-runtime-pin
+        shell: bash
+        run: node tools/embedded-mpv/windows-runtime-pin.mjs --github-output
+
+      - name: Stage Windows embedded MPV runtime
+        shell: bash
+        env:
+          WINDOWS_RUNTIME_URL: ${{ steps.windows-embedded-mpv-runtime-pin.outputs.url }}
+          WINDOWS_RUNTIME_SHA256: ${{ steps.windows-embedded-mpv-runtime-pin.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          pnpm embedded-mpv:stage-runtime:windows-archive -- "${WINDOWS_RUNTIME_URL}" "${WINDOWS_RUNTIME_SHA256}"
+
+      - name: Build web frontend
+        env:
+          NX_TASKS_RUNNER_DYNAMIC_OUTPUT: false
+        run: pnpm nx build web --skip-nx-cache
+
+      - name: Build backend & embedded MPV
+        env:
+          IPTVNATOR_EMBEDDED_MPV_PLATFORM: win32
+          IPTVNATOR_EMBEDDED_MPV_ARCH: x64
+          IPTVNATOR_REQUIRE_EMBEDDED_MPV: "1"
+        run: pnpm run build:backend
+
+      - name: Configure Windows Store APPX/MSIX target
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IDENTITY_NAME: ${{ inputs.identity_name }}
+          PUBLISHER: ${{ inputs.publisher }}
+          PUBLISHER_DISPLAY_NAME: ${{ inputs.publisher_display_name }}
+          DISPLAY_NAME: ${{ inputs.display_name }}
+        run: |
+          set -euo pipefail
+          node tools/testing/electron/cache-electron-release.mjs win32 x64
+          node --input-type=commonjs <<'NODE'
+          const fs = require('node:fs');
+          const pkg = JSON.parse(fs.readFileSync('electron-builder.json', 'utf8'));
+          pkg.productName = process.env.DISPLAY_NAME;
+          pkg.win = pkg.win || {};
+          pkg.win.target = [{ target: 'appx', arch: ['x64'] }];
+          pkg.appx = {
+            applicationId: 'YestreamTVMediaPlayer',
+            identityName: process.env.IDENTITY_NAME,
+            publisher: process.env.PUBLISHER,
+            publisherDisplayName: process.env.PUBLISHER_DISPLAY_NAME,
+            displayName: process.env.DISPLAY_NAME,
+            languages: ['en-US'],
+          };
+          pkg.electronDownload = {
+            force: false,
+            checksums: require('electron/checksums.json'),
+          };
+          fs.writeFileSync('electron-builder.json', JSON.stringify(pkg, null, 4) + '\n');
+          NODE
+
+      - name: Build Windows APPX/MSIX package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IPTVNATOR_EMBEDDED_MPV_PLATFORM: win32
+          IPTVNATOR_EMBEDDED_MPV_ARCH: x64
+          IPTVNATOR_REQUIRE_EMBEDDED_MPV: "1"
+        run: pnpm run make:app -- --publishPolicy=never
+
+      - name: Create .msixbundle with Windows SDK makeappx
+        shell: pwsh
+        run: |
+          $makeappx = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Recurse -Filter "makeappx.exe" |
+            Where-Object { $_.FullName -like "*\x64\makeappx.exe" } |
+            Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+          if (-not $makeappx) { throw "makeappx.exe not found" }
+          New-Item -ItemType Directory -Force -Path "dist\bundle-input" | Out-Null
+          $pkg = Get-ChildItem "dist\executables" -File | Where-Object { $_.Extension -in ".appx", ".msix" } | Select-Object -First 1
+          if (-not $pkg) { throw "No .appx/.msix produced in dist\executables" }
+          Copy-Item $pkg.FullName -Destination "dist\bundle-input\"
+          & $makeappx bundle /d "dist\bundle-input" /p "dist\executables\Yestream-x64.msixbundle" /o
+          Get-Item "dist\executables\Yestream-x64.msixbundle" | Format-List Name, Length
+
+      - name: Publish .msixbundle to GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          TAG="windows-msix-v${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" dist/executables/Yestream-x64.msixbundle \
+            --title "Yestream Windows MSIX ${TAG}" \
+            --notes "Microsoft Store x64 .msixbundle built from ${GITHUB_SHA}" \
+            --prerelease \
+            --latest=false
