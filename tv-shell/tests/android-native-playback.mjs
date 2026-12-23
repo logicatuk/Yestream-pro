@@ -211,7 +211,7 @@ try {
     await expect(entry('Synthetic Feature')).toBeVisible({ timeout: 60000 });
     await entry('Synthetic Feature').click();
     const stage = page.locator('app-web-player-view');
-    const action = stage.getByRole('button', { name: 'Try built-in player' });
+    const action = stage.getByRole('button', { name: 'Open HD Player (Subtitles & Audio)' });
     const video = stage.locator('video');
     await expect(video).toBeAttached();
     await expect(action).toHaveCount(0);

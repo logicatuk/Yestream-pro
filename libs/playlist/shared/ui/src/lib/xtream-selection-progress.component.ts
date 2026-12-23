@@ -66,11 +66,17 @@ export class XtreamSelectionProgressComponent {
             phase: this.translate.instant(
                 phaseKeys[state?.phase ?? 'preparing']
             ),
-            detail: this.translate.instant(
-                remote
-                    ? 'WORKSPACE.SHELL.XTREAM_IMPORT_DETAIL_REMOTE'
-                    : 'WORKSPACE.SHELL.XTREAM_IMPORT_DETAIL_LOCAL'
-            ),
+            detail: state?.type
+                ? `${this.translate.instant(typeKeys[state.type])} — ${this.translate.instant(
+                      remote
+                          ? 'WORKSPACE.SHELL.XTREAM_IMPORT_DETAIL_REMOTE'
+                          : 'WORKSPACE.SHELL.XTREAM_IMPORT_DETAIL_LOCAL'
+                  )}`
+                : this.translate.instant(
+                      remote
+                          ? 'WORKSPACE.SHELL.XTREAM_IMPORT_DETAIL_REMOTE'
+                          : 'WORKSPACE.SHELL.XTREAM_IMPORT_DETAIL_LOCAL'
+                  ),
             tone: remote ? 'remote' : 'local',
             current: state?.current ?? 0,
             total: state?.total ?? 0,
@@ -86,9 +92,11 @@ export class XtreamSelectionProgressComponent {
                               total: format.format(state.total),
                           }
                       )
-                    : state?.type
-                      ? this.translate.instant(typeKeys[state.type])
-                      : '',
+                    : state?.type && state.current > 0
+                      ? `${this.translate.instant(typeKeys[state.type])}: ${format.format(state.current)}`
+                      : state?.type
+                        ? this.translate.instant(typeKeys[state.type])
+                        : '',
         };
     });
 }

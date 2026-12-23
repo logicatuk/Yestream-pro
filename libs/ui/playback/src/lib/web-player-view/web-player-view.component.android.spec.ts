@@ -110,17 +110,17 @@ describe('returning from the Android live player', () => {
                 .textContent;
         translate.setTranslation('en', {
             PLAYBACK_DIAGNOSTICS: {
-                ACTION_TRY_BUILT_IN_PLAYER: 'Try built-in player',
+                ACTION_TRY_BUILT_IN_PLAYER: 'Open HD Player (Subtitles & Audio)',
             },
         });
         translate.setTranslation('fr', {
             PLAYBACK_DIAGNOSTICS: {
-                ACTION_TRY_BUILT_IN_PLAYER: 'Essayer le lecteur intégré',
+                ACTION_TRY_BUILT_IN_PLAYER: 'Lecteur HD (Sous-titres & Audio)',
             },
         });
         await firstValueFrom(translate.use('en'));
         fixture.detectChanges();
-        expect(open()).toContain('Try built-in player');
+        expect(open()).toContain('Open HD Player (Subtitles & Audio)');
         await firstValueFrom(translate.use('fr'));
         fixture.detectChanges();
         expect(open()).toContain('Essayer le lecteur intégré');

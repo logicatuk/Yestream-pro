@@ -151,6 +151,23 @@
                 if (player.matches(':popover-open')) player.hidePopover();
                 player.classList.remove('fire-tv-player-fullscreen');
                 player.removeAttribute('popover');
+                // Force Fire TV WebView to re-anchor the hardware video overlay after
+                // leaving the popover top layer (fixes black border on top/left).
+                var vids = player.querySelectorAll('video');
+                for (var i = 0; i < vids.length; i++) {
+                    var v = vids[i];
+                    var prevDisplay = v.style.display;
+                    v.style.transform = 'translateZ(0)';
+                    v.style.display = 'none';
+                    void v.offsetHeight;
+                    v.style.display = prevDisplay;
+                }
+                requestAnimationFrame(function () {
+                    window.dispatchEvent(new Event('resize'));
+                    for (var j = 0; j < vids.length; j++) {
+                        vids[j].style.transform = '';
+                    }
+                });
                 document.dispatchEvent(new Event('fullscreenchange'));
                 return Promise.resolve();
             }
