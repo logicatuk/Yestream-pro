@@ -57,7 +57,11 @@ export function CatalogScreen({ tv }: { tv: TvModel }) {
                 </div>
             </section>
             <div class="catalog-results">
-            {tv.catalogBusy && !list.length && <span class="catalog-spinner" role="status" aria-label={tr("Loading…")} />}
+            {tv.catalogBusy && !list.length && (
+                <div class="catalog-loading" role="status" aria-label={tr("Loading…")}>
+                    <span class="catalog-spinner" aria-hidden="true" />
+                </div>
+            )}
             <VirtualCollection
                 key={tv.catalogKey}
                 layout={r.kind === 'live' ? 'stations' : 'posters'}

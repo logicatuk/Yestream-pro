@@ -68,6 +68,38 @@ export function useLiveOverlay(tv: TvModel, browse: Browse) {
                 event.preventDefault();
                 event.stopImmediatePropagation();
                 current.open('channels');
+            } else if (
+                !current.panel &&
+                current.tv.fullscreen &&
+                current.tv.playing?.kind === 'live' &&
+                (event.key === 'ArrowUp' ||
+                    event.keyCode === 38 ||
+                    event.key === 'ArrowDown' ||
+                    event.keyCode === 40)
+            ) {
+                const items = current.tv.catalog.items;
+                const playingId = current.tv.playing.id;
+                const index = items.findIndex((item) => item.id === playingId);
+                if (items.length > 1 && index >= 0) {
+                    const step =
+                        event.key === 'ArrowDown' || event.keyCode === 40
+                            ? 1
+                            : -1;
+                    const next =
+                        items[(index + step + items.length) % items.length];
+                    event.preventDefault();
+                    event.stopImmediatePropagation();
+                    current.tv.setSelected(next);
+                    void current.tv.play(
+                        next,
+                        current.tv.playingCategory,
+                        undefined,
+                        undefined,
+                        undefined,
+                        false,
+                        true
+                    );
+                }
             } else if (current.panel && event.key === 'Tab') {
                 const buttons = Array.from(
                     document.querySelectorAll<HTMLElement>(

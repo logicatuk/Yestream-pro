@@ -162,6 +162,8 @@ export interface UserData {
     seriesAutoplay: boolean;
     /** Show the "Up next" card near an episode's end; same as desktop. */
     playerUpNextCard: boolean;
+    /** Optional 4-digit Parental Control PIN and lock toggle. */
+    parentalControl?: { enabled: boolean; pin: string };
 }
 export const initialData = (): UserData => ({
     sources: [],

@@ -226,4 +226,19 @@
 .grid-value.uppercase {
     text-transform: uppercase;
 }
+.settings-maintenance-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    max-width: 600px;
+    margin-top: 20px;
+}
+.settings-maintenance-actions button {
+    width: 100%;
+    margin: 0 0 18px 0;
+    text-align: left;
+}
+.settings-maintenance-actions button:last-child {
+    margin-bottom: 0;
+}
 

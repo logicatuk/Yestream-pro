@@ -32,6 +32,16 @@ export function installImeGuard() {
     const release = (element: TextField) => {
         if (guarded.delete(element)) element.readOnly = false;
     };
+    const setImeActive = (element: TextField, active: boolean) => {
+        if (active) {
+            element.setAttribute('data-ime-active', '');
+            document.body?.classList.add('tv-ime-active');
+        } else {
+            element.removeAttribute('data-ime-active');
+            if (!document.querySelector('[data-ime-active]'))
+                document.body?.classList.remove('tv-ime-active');
+        }
+    };
     const activate = (element: TextField, selectText: boolean) => {
         activating = true;
         try {
@@ -53,13 +63,34 @@ export function installImeGuard() {
     };
     const onFocus = (event: FocusEvent) => {
         const element = targetOf(event);
-        if (!element || element.readOnly || activating || element.hasAttribute("data-ime-active")) return;
-        if (event.type === 'focusin' && invalidFields.has(element)) {
+        if (!element) return;
+        if (event.type === 'focusout') {
+            if (activating) return;
+            setImeActive(element, false);
+            guarded.add(element);
+            element.readOnly = true;
+            return;
+        }
+        if (
+            element.readOnly ||
+            activating ||
+            element.hasAttribute('data-ime-active')
+        )
+            return;
+        if (invalidFields.has(element)) {
             invalidFields.clear();
             return;
         }
         guarded.add(element);
         element.readOnly = true;
+    };
+    const onPointerDown = (event: Event) => {
+        const element = targetOf(event);
+        if (!element) return;
+        // Magic Remote pointer clicks open the native keyboard directly;
+        // avoid a blur/refocus cycle that dismisses the webOS IME immediately.
+        setImeActive(element, true);
+        release(element);
     };
     const onInvalid = (event: Event) => {
         const element = targetOf(event);
@@ -78,7 +109,11 @@ export function installImeGuard() {
     };
     const onClick = (event: MouseEvent) => {
         const element = targetOf(event);
-        if (element && guarded.has(element)) return activate(element, false);
+        if (element) {
+            setImeActive(element, true);
+            if (guarded.has(element)) release(element);
+            return;
+        }
         const target = event.target as HTMLElement | null;
         const button = target?.closest?.('button');
         if (button?.type === 'submit') unlockForm(button);
@@ -108,16 +143,21 @@ export function installImeGuard() {
     };
     document.addEventListener('focusin', onFocus, true);
     document.addEventListener('focusout', onFocus, true);
+    document.addEventListener('pointerdown', onPointerDown, true);
+    document.addEventListener('mousedown', onPointerDown, true);
     document.addEventListener('invalid', onInvalid, true);
     document.addEventListener('click', onClick, true);
     document.addEventListener('keydown', onKeyDown, true);
     return () => {
         document.removeEventListener('focusin', onFocus, true);
         document.removeEventListener('focusout', onFocus, true);
+        document.removeEventListener('pointerdown', onPointerDown, true);
+        document.removeEventListener('mousedown', onPointerDown, true);
         document.removeEventListener('invalid', onInvalid, true);
         document.removeEventListener('click', onClick, true);
         document.removeEventListener('keydown', onKeyDown, true);
         for (const field of document.querySelectorAll<TextField>(editable))
             release(field);
+        document.body?.classList.remove('tv-ime-active');
     };
 }

@@ -32,6 +32,7 @@ import { useSeriesDetails } from './use-series-details';
 import { NativePlayerView } from './native-player-view';
 import { useTvRemote } from './use-tv-remote';
 import { PersonPage } from './person-page';
+import { ExitDialog } from './exit-dialog';
 import type { FilmographyMemory } from './use-filmography-search';
 export function TvApp() {
     const [bootState, setBootState] = useState<TvBootState>(() => ({
@@ -354,6 +355,12 @@ function TvWorkspace({
                 }}
             />
             <LiveOverlay tv={tv} browse={browse} overlay={overlay} />
+            {tv.exitOpen ? (
+                <ExitDialog
+                    onCancel={tv.closeExit}
+                    onExit={tv.confirmExit}
+                />
+            ) : null}
         </div>
     );
 }

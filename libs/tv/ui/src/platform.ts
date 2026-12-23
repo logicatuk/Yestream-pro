@@ -25,6 +25,7 @@ interface TvWindow {
     };
     webOS?: { platformBack?: () => void };
     PalmSystem?: { platformBack?: () => void };
+    ReactNativeWebView?: { postMessage?: (message: string) => void };
 }
 const tvWindow = () => window as unknown as TvWindow;
 
@@ -58,7 +59,9 @@ export function platformBack() {
     if (platform.tizen?.application)
         platform.tizen.application.getCurrentApplication().exit();
     else if (platform.webOS?.platformBack) platform.webOS.platformBack();
-    else platform.PalmSystem?.platformBack?.();
+    else if (platform.PalmSystem?.platformBack)
+        platform.PalmSystem.platformBack();
+    else platform.ReactNativeWebView?.postMessage?.('exitApp');
 }
 
 /** The platform SDK is loaded only by the staged Samsung package. */

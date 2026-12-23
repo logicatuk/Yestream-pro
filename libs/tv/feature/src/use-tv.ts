@@ -33,6 +33,7 @@ export function useTv(video: { current: HTMLVideoElement | null }) {
     const [playing, setPlaying] = useState<Media>();
     const [fullscreen, setFullscreen] = useState(false);
     const [replayRequest, setReplayRequest] = useState<AbortSignal>();
+    const [exitOpen, setExitOpen] = useState(false);
     const [, tick] = useState(0);
     const playback = useRef(new LatestRequest());
     const failedResolution = useRef<FailedPlayback>();
@@ -308,6 +309,10 @@ export function useTv(video: { current: HTMLVideoElement | null }) {
         }
     }
     function back() {
+        if (exitOpen) {
+            setExitOpen(false);
+            return;
+        }
         if (fullscreen) {
             const savedLive =
                 playing?.kind === 'live' &&
@@ -332,7 +337,7 @@ export function useTv(video: { current: HTMLVideoElement | null }) {
             setSelected(previous.route.item);
             setRoute(previous.route);
         } else if (route.view !== 'home') navigate('home');
-        else platformBack();
+        else setExitOpen(true);
     }
     const switchSource = createSourceSwitcher({
         stop,
@@ -409,6 +414,12 @@ export function useTv(video: { current: HTMLVideoElement | null }) {
         play,
         startOver,
         replayPending: !!replayRequest && !replayRequest.aborted,
+        exitOpen,
+        closeExit: () => setExitOpen(false),
+        confirmExit: () => {
+            setExitOpen(false);
+            platformBack();
+        },
         back,
         stop,
         saveSource,

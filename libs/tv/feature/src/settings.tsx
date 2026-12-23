@@ -8,6 +8,11 @@ import {
 } from './settings-navigation';
 import type { TvModel } from './use-tv';
 import { TvAccountDetails } from './account-details';
+import {
+    AboutSupportSettings,
+    MaintenanceSettings,
+    ParentalControlSettings,
+} from './settings-extra';
 
 export function Settings({
     tv,
@@ -81,11 +86,18 @@ export function Settings({
                                 tv={tv}
                                 category="playback"
                             />
+                        ) : id === 'parental' ? (
+                            <ParentalControlSettings tv={tv} />
+                        ) : id === 'maintenance' ? (
+                            <MaintenanceSettings tv={tv} />
+                        ) : id === 'about' ? (
+                            <AboutSupportSettings />
                         ) : (
                             <>
                                 <h2>{tr("Your remote")}</h2>
                                 <p class="muted">{tr('Use the arrows to move, OK to select and Back to return.')}</p>
                                 <p class="muted">{tr('Press OK to preview a channel. Press OK again for fullscreen.')}</p>
+                                <p class="muted">{tr('In Live TV fullscreen: Up / Down switches channels, Left opens the channel list.')}</p>
                             </>
                         )}
                     </div>

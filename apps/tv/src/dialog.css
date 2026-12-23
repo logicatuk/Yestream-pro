@@ -98,6 +98,35 @@
 .tv-description-more {
     margin-bottom: 20px;
 }
+.tv-dialog.tv-exit-dialog {
+    width: 640px;
+    text-align: center;
+}
+.tv-exit-dialog .tv-dialog-header {
+    justify-content: center;
+    margin-bottom: 32px;
+}
+.tv-exit-dialog .tv-dialog-header h2 {
+    margin: 0;
+}
+.tv-exit-dialog .tv-dialog-header button {
+    display: none;
+}
+.tv-exit-actions {
+    display: flex;
+    justify-content: center;
+}
+.tv-exit-actions button {
+    min-width: 180px;
+    min-height: 64px;
+    margin: 0 18px;
+    padding: 14px 28px;
+    font-size: var(--tv-type-body);
+}
+.tv-exit-actions .tv-exit-confirm {
+    background: var(--tv-accent);
+    color: var(--tv-on-accent);
+}
 @media (max-width: 1400px) {
     .tv-dialog-backdrop {
         padding: 40px;

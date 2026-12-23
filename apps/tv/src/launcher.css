@@ -189,8 +189,18 @@
 .station-pane input[type=search] { width: 100%; padding: .45em .8em; min-height: 44px; background: var(--tv-surface); border: 1px solid var(--tv-line); }
 
 .station-pane .channel-pane-header input[type=search] { margin: .65em 0; }
-.catalog-spinner { display: block; width: 1.6em; height: 1.6em; margin: 2em auto; border-radius: 50%; border: 3px solid var(--tv-line); border-top-color: var(--tv-accent); animation: catalog-spin .8s linear infinite; }
+.catalog-results { position: relative; }
+.catalog-loading { display: flex; align-items: center; justify-content: center; min-height: 52vh; width: 100%; }
+.catalog-spinner { display: block; width: 64px; height: 64px; border-radius: 50%; border: 5px solid rgba(255, 255, 255, 0.16); border-top-color: var(--tv-accent); animation: catalog-spin .8s linear infinite; }
 @keyframes catalog-spin { to { transform: rotate(360deg); } }
+
+/* Prevent LG Magic Remote pointer drift from shifting focus off an active search/text keyboard. */
+body.tv-ime-active .catalog-browser,
+body.tv-ime-active .station-pane .channels,
+body.tv-ime-active nav { pointer-events: none; }
+body.tv-ime-active .catalog-search-control,
+body.tv-ime-active input[data-ime-active],
+body.tv-ime-active textarea[data-ime-active] { pointer-events: auto; }
 
 /* Give older TV browsers explicit poster widths; virtual navigation measures these rows. */
 section.person-page .poster-grid {

@@ -8,6 +8,9 @@ export const settingsCategories = [
     ['appearance', 'Appearance', 'Home composition'],
     ['epg', 'Programme guide', 'Provider schedules'],
     ['playback', 'Playback', 'Autoplay next episode'],
+    ['parental', 'Parental control', '4-digit PIN lock'],
+    ['maintenance', 'Cache & Reset', 'History, cache & defaults'],
+    ['about', 'About & Legal', 'Support & privacy policy'],
     ['remote', 'Your remote', 'Buttons & navigation'],
 ] as const;
 export type SettingsCategory = (typeof settingsCategories)[number][0];
