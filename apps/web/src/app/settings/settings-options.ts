@@ -116,6 +116,10 @@ export const SETTINGS_OS_PLAYER_OPTIONS: SettingsPlayerOption[] = [
         id: VideoPlayer.MPV,
         labelKey: 'SETTINGS.PLAYER_MPV',
     },
+    {
+        id: VideoPlayer.VLC,
+        labelKey: 'SETTINGS.PLAYER_VLC',
+    },
 ];
 
 export const SETTINGS_EMBEDDED_PLAYER_OPTIONS: SettingsPlayerOption[] = [

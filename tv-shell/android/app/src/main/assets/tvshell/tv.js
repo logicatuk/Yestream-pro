@@ -93,10 +93,6 @@
             '.' + FOCUS_CLASS + ':fullscreen,:fullscreen video.' + FOCUS_CLASS + ',' +
             '.' + FOCUS_CLASS + ':-webkit-full-screen,:-webkit-full-screen video.' + FOCUS_CLASS +
             '{outline:none!important;box-shadow:none!important}' +
-            // Keep the shell snappy on budget 1 GB Fire TV / Android TV sticks:
-            // avoid expensive GPU backdrop blur passes during D-pad navigation.
-            '.android-tv-shell *,.android-tv-shell *::before,.android-tv-shell *::after{' +
-            'backdrop-filter:none!important;-webkit-backdrop-filter:none!important}' +
             // Rounded clipping and the animated detail shell can mask the Fire TV
             // hardware video overlay even while its playback clock advances.
             (isFireTv ? '.player-shell__viewport{border-radius:0!important}' +
@@ -1054,6 +1050,14 @@
             document.exitFullscreen().catch(function () { /* ignore */ });
             return true;
         }
+        // Focus parked on the video: leave "player mode" first. The video is
+        // itself a candidate, so it is excluded here; with nothing else to land
+        // on (a bare player page) Back falls through to the page-level Back.
+        if (active && (active.tagName === 'VIDEO' || active.tagName === 'AUDIO')) {
+            active.blur();
+            lastRect = rectOf(active);
+            if (focusFirst(null, active)) return true;
+        }
         // The app's own page-level Back lives in the workspace header. Match it by its
         // stable hooks (component class and the test id upstream relies on), not by the
         // aria-label, which is translated and overridden on detail pages.
@@ -1066,16 +1070,6 @@
         if (canGoBackInApp()) {
             history.back(); // popstate decrements the fallback counter
             scheduleRefocus();
-            return true;
-        }
-        // Only blur parked media focus when there is no page Back to leave with.
-        if (active && (active.tagName === 'VIDEO' || active.tagName === 'AUDIO')) {
-            active.blur();
-            lastRect = rectOf(active);
-            if (focusFirst(null, active)) return true;
-        }
-        if (typeof window.__yestreamRequestExit === 'function') {
-            window.__yestreamRequestExit();
             return true;
         }
         var now = Date.now();
@@ -1726,41 +1720,11 @@
     }
 
     // ------------------------------------------------------------- init
-    function installBufferingTimeout() {
-        var BUFFER_TIMEOUT_MS = 10000;
-        var timers = new WeakMap();
-        var warned = new WeakMap();
-        function clear(el) {
-            var id = timers.get(el);
-            if (id) {
-                clearTimeout(id);
-                timers.delete(el);
-            }
-        }
-        function arm(el) {
-            if (!el || el.tagName !== 'VIDEO' || el.paused || el.ended) return;
-            clear(el);
-            timers.set(el, setTimeout(function () {
-                if (el.paused || el.ended || el.readyState >= 3 || warned.get(el)) return;
-                warned.set(el, true);
-                native('toast', 'Stream is taking too long to load. Please retry or try another channel.');
-            }, BUFFER_TIMEOUT_MS));
-        }
-        document.addEventListener('waiting', function (e) { arm(e.target); }, true);
-        document.addEventListener('stalled', function (e) { arm(e.target); }, true);
-        document.addEventListener('playing', function (e) { clear(e.target); warned.delete(e.target); }, true);
-        document.addEventListener('pause', function (e) { clear(e.target); }, true);
-        document.addEventListener('ended', function (e) { clear(e.target); }, true);
-        document.addEventListener('error', function (e) { clear(e.target); }, true);
-        document.addEventListener('emptied', function (e) { clear(e.target); warned.delete(e.target); }, true);
-    }
-
     function init() {
         document.documentElement.classList.add('tv-shell');
         if (isAndroid) document.documentElement.classList.add('android-tv-shell');
         document.body.classList.add('tv-shell');
         installStyle();
-        installBufferingTimeout();
         installFireTvPlayerFullscreen();
         installNetworkTracking();
         installClipboardHook();

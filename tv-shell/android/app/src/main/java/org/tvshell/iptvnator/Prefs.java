@@ -32,7 +32,7 @@ public class Prefs {
     }
 
     public boolean nativePlayback() {
-        return prefs.getBoolean(KEY_NATIVE_PLAYBACK, true);
+        return prefs.getBoolean(KEY_NATIVE_PLAYBACK, false);
     }
 
     public void setNativePlayback(boolean enabled) {
@@ -41,7 +41,7 @@ public class Prefs {
 
     /** Offer the external player when the browser player cannot play a stream. */
     public boolean promptExternalOnError() {
-        return prefs.getBoolean(KEY_PROMPT_ON_ERROR, false);
+        return prefs.getBoolean(KEY_PROMPT_ON_ERROR, true);
     }
 
     public void setPromptExternalOnError(boolean value) {

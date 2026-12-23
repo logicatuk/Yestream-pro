@@ -3,7 +3,6 @@ import {
     ChangeDetectionStrategy,
     Component,
     computed,
-    DestroyRef,
     effect,
     inject,
     OnInit,
@@ -25,7 +24,6 @@ import {
 import { EpgProgressPanelComponent } from '@iptvnator/ui/epg/progress-panel';
 // File-level entry: the @iptvnator/ui/components barrel would put the whole
 // library (channel lists, EPG, forms, date-fns) on the initial path.
-import { DialogService } from '@iptvnator/ui/components/confirm-dialog';
 import { WindowControlsComponent } from '@iptvnator/ui/components/window-controls';
 import { PlaylistActions, selectAllPlaylistsMeta } from '@iptvnator/m3u-state';
 import { EMPTY, catchError, concatMap, defer, filter, merge, take } from 'rxjs';
@@ -136,9 +134,6 @@ export class AppComponent implements OnInit {
     private runtime = inject(RuntimeCapabilitiesService);
     private readonly workspaceShellActions = inject(WORKSPACE_SHELL_ACTIONS);
     private readonly contextDrawer = inject(WorkspaceShellContextDrawerService);
-    private readonly dialogService = inject(DialogService);
-    private readonly destroyRef = inject(DestroyRef);
-    private exitDialogOpen = false;
 
     /** Default language as fallback */
     private readonly DEFAULT_LANG = Language.ENGLISH;
@@ -168,18 +163,6 @@ export class AppComponent implements OnInit {
         if (this.runtime.usesCustomWindowControls) {
             document.body.classList.add('frameless-platform');
         }
-
-        const win = window as Window & {
-            __yestreamRequestExit?: () => void;
-            TvShell?: { postMessage(message: string): void };
-        };
-        const requestExit = () => this.openExitConfirmation(win);
-        win.__yestreamRequestExit = requestExit;
-        this.destroyRef.onDestroy(() => {
-            if (win.__yestreamRequestExit === requestExit) {
-                delete win.__yestreamRequestExit;
-            }
-        });
 
         // Playlist files the OS asked us to open (command line argument, file
         // association, macOS `open-file`) are resolved in the main process and
@@ -225,34 +208,6 @@ export class AppComponent implements OnInit {
 
         this.initSettings();
         this.triggerAutoUpdatePlaylists();
-    }
-
-    private openExitConfirmation(
-        win: Window & { TvShell?: { postMessage(message: string): void } }
-    ): void {
-        if (this.exitDialogOpen) return;
-        this.exitDialogOpen = true;
-        void this.dialogService
-            .openConfirmDialog({
-                title: 'Exit Yestream?',
-                subtitle: 'Yestream Player',
-                message: 'Are you sure you want to close Yestream?',
-                confirmLabel: 'Exit',
-                cancelLabel: 'Cancel',
-                onConfirm: () => {
-                    if (typeof win.TvShell?.postMessage === 'function') {
-                        win.TvShell.postMessage(JSON.stringify(['exitApp']));
-                    } else {
-                        win.close();
-                    }
-                },
-                onClose: () => {
-                    this.exitDialogOpen = false;
-                },
-            })
-            .catch(() => {
-                this.exitDialogOpen = false;
-            });
     }
 
     /**
