@@ -18,11 +18,11 @@
     <string name="done">Terminé</string>
     <string name="cannot_open_link">Aucune application ne peut ouvrir ce lien.</string>
     <string name="press_back_again">Appuyez encore sur Retour pour quitter</string>
-    <string name="no_external_player">Aucun lecteur vidéo trouvé. Installez VLC pour Android.</string>
-    <string name="external_prompt_title">Ouvrir dans un autre lecteur ?</string>
-    <string name="external_prompt_title_error">Ce flux ne peut pas être lu ici</string>
-    <string name="external_prompt_message">%1$s\n\nLe lecteur intégré (navigateur) ne gère pas ce format de flux. L\'ouvrir dans un lecteur vidéo installé (VLC, …) ?</string>
-    <string name="external_prompt_open">Ouvrir dans un lecteur</string>
+    <string name="no_external_player">Ce flux ne peut pas être lu. Veuillez réessayer ou choisir une autre chaîne.</string>
+    <string name="external_prompt_title">Flux indisponible</string>
+    <string name="external_prompt_title_error">Cette chaîne est indisponible</string>
+    <string name="external_prompt_message">%1$s\n\nCe flux n\'a pas pu être chargé pour le moment. Veuillez réessayer ou choisir une autre chaîne.</string>
+    <string name="external_prompt_open">Réessayer</string>
     <string name="external_prompt_cancel">Annuler</string>
     <string name="setting_width">Taille de l\'interface</string>
     <string name="setting_width_hint">Largeur de la mise en page web. Plus le texte est grand, moins il y a de contenu par écran.</string>
@@ -41,8 +41,8 @@
     <string name="reset_done">Données effacées</string>
     <string name="setting_diagnostics">Diagnostic</string>
     <string name="diagnostics">WebView (moteur Chrome) : %1$s %2$s\nAppareil : %3$s — Android %4$s\nPort du serveur embarqué : %5$s\nÉcran : %6$s</string>
-    <string name="setting_native_playback">Activer le lecteur intégré (expérimental)</string>
-    <string name="native_playback_failed">Le lecteur intégré ne peut pas lire ce flux. Appuyez sur Retour.</string>
+    <string name="setting_native_playback">Lecteur natif intégré (recommandé)</string>
+    <string name="native_playback_failed">Cette chaîne est actuellement indisponible. Réessayez ou choisissez une autre chaîne.</string>
     <string name="native_playback_mute">Couper le son</string>
     <string name="native_playback_unmute">Rétablir le son</string>
 </resources>

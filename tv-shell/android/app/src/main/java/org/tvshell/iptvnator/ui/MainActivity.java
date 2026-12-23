@@ -813,7 +813,14 @@ public class MainActivity extends Activity {
      */
     void offerExternal(final String url, final String title, boolean becauseOfError) {
         if (url == null || url.isEmpty() || webView == null || isFinishing()) return;
-        if (becauseOfError && !prefs.promptExternalOnError()) return;
+        if (becauseOfError) {
+            long nowErr = SystemClock.uptimeMillis();
+            if (url.equals(lastOfferedUrl) && nowErr - lastOfferedAt < 5_000) return;
+            lastOfferedUrl = url;
+            lastOfferedAt = nowErr;
+            toast(getString(R.string.native_playback_failed));
+            return;
+        }
         if (externalDialog != null && externalDialog.isShowing()) return;
         long now = SystemClock.uptimeMillis();
         if (becauseOfError && url.equals(lastOfferedUrl) && now - lastOfferedAt < 5_000) return;

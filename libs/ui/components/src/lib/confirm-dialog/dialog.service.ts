@@ -47,10 +47,9 @@ export class DialogService {
             // A caller may still ask for a wider dialog (a long message).
             ...(data.width ? { width: data.width } : {}),
         });
-        dialogRef
-            .afterClosed()
-            .subscribe((result) =>
-                result && !data.keepOpenOnConfirm ? data.onConfirm() : null
-            );
+        dialogRef.afterClosed().subscribe((result) => {
+            if (result && !data.keepOpenOnConfirm) data.onConfirm();
+            data.onClose?.();
+        });
     }
 }

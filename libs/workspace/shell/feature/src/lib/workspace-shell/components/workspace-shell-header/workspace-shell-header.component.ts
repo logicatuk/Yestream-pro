@@ -74,6 +74,12 @@ export class WorkspaceShellHeaderComponent {
     readonly isMac =
         typeof navigator !== 'undefined' &&
         /Mac|iPhone|iPad|iPod/i.test(navigator.platform);
+    readonly isTvShell =
+        typeof window !== 'undefined' &&
+        Boolean(
+            (window as { TvShell?: unknown; __tvShell?: unknown }).TvShell ||
+                (window as { TvShell?: unknown; __tvShell?: unknown }).__tvShell
+        );
     readonly commandShortcutLabel = this.isMac ? '⌘K' : 'Ctrl+K';
 
     /** The page's Back or the history fallback; null when there is neither. */

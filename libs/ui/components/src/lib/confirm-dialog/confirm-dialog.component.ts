@@ -33,6 +33,8 @@ export interface ConfirmDialogData {
     tone?: ConfirmDialogTone;
     /** Run the action in the dialog; only Close/backdrop/Escape dismiss it. */
     keepOpenOnConfirm?: boolean;
+    /** Optional callback invoked whenever the dialog closes (confirm or cancel). */
+    onClose?: () => void;
     onConfirm: () => void;
 }
 
