@@ -337,8 +337,40 @@ export class WebPlayerViewComponent implements OnDestroy {
         inject(PLAYBACK_ACTIVITY_EVENTS, { optional: true })
     );
 
+    private lastAutoNativeKey = '';
+
     constructor() {
         effect(() => this.activity.begin(this.playback()));
+        effect(() => {
+            const playback = this.resolvedPlayback();
+            const url = playback?.streamUrl ?? '';
+            if (
+                !playback ||
+                !url ||
+                !this.androidPlayback.canOpen(playback) ||
+                this.androidPlayback.suspended() ||
+                this.androidPlayback.pending()
+            ) {
+                return;
+            }
+            const needsNative =
+                /\.(mkv|avi|wmv|flv|ts|m2ts|mov|divx|mpg|mpeg)(\?|$)/i.test(
+                    url
+                );
+            if (!needsNative) return;
+            const key = `${this.playbackApplicationToken()}:${url}`;
+            if (this.lastAutoNativeKey === key) return;
+            this.lastAutoNativeKey = key;
+            untracked(() =>
+                this.androidPlayback.open(
+                    playback,
+                    this.resolvedIsLive(),
+                    this.effectiveStartTime(),
+                    this.showCaptions(),
+                    this.fullscreenSurface
+                )
+            );
+        });
         effect(() => {
             const session = this.externalPlayback?.activeSession() ?? null;
             untracked(() => this.externalRecovery.observe(session));
@@ -383,8 +415,30 @@ export class WebPlayerViewComponent implements OnDestroy {
         issue: PlaybackDiagnostic | null,
         binding: PlaybackBinding
     ): void {
-        if (!this.androidPlayback.suspended())
-            this.recovery.handlePlaybackIssue(issue, binding);
+        if (this.androidPlayback.suspended()) return;
+        const playback = this.resolvedPlayback();
+        const url = playback?.streamUrl ?? '';
+        if (
+            issue &&
+            playback &&
+            url &&
+            this.androidPlayback.canOpen(playback) &&
+            !this.androidPlayback.pending()
+        ) {
+            const key = `${this.playbackApplicationToken()}:${url}`;
+            if (this.lastAutoNativeKey !== key) {
+                this.lastAutoNativeKey = key;
+                this.androidPlayback.open(
+                    playback,
+                    this.resolvedIsLive(),
+                    this.effectiveStartTime(),
+                    this.showCaptions(),
+                    this.fullscreenSurface
+                );
+                return;
+            }
+        }
+        this.recovery.handlePlaybackIssue(issue, binding);
     }
 
     handlePlaybackStarted(binding: PlaybackBinding): void {
