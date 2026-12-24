@@ -337,7 +337,7 @@ export class WebPlayerViewComponent implements OnDestroy {
         inject(PLAYBACK_ACTIVITY_EVENTS, { optional: true })
     );
 
-    private lastAutoNativeKey = '';
+    private lastAutoNative: { token: symbol; url: string } | null = null;
 
     constructor() {
         effect(() => this.activity.begin(this.playback()));
@@ -358,9 +358,13 @@ export class WebPlayerViewComponent implements OnDestroy {
                     url
                 );
             if (!needsNative) return;
-            const key = `${this.playbackApplicationToken()}:${url}`;
-            if (this.lastAutoNativeKey === key) return;
-            this.lastAutoNativeKey = key;
+            const token = this.playbackApplicationToken();
+            if (
+                this.lastAutoNative?.token === token &&
+                this.lastAutoNative.url === url
+            )
+                return;
+            this.lastAutoNative = { token, url };
             untracked(() =>
                 this.androidPlayback.open(
                     playback,
@@ -425,9 +429,12 @@ export class WebPlayerViewComponent implements OnDestroy {
             this.androidPlayback.canOpen(playback) &&
             !this.androidPlayback.pending()
         ) {
-            const key = `${this.playbackApplicationToken()}:${url}`;
-            if (this.lastAutoNativeKey !== key) {
-                this.lastAutoNativeKey = key;
+            const token = this.playbackApplicationToken();
+            if (
+                this.lastAutoNative?.token !== token ||
+                this.lastAutoNative.url !== url
+            ) {
+                this.lastAutoNative = { token, url };
                 this.androidPlayback.open(
                     playback,
                     this.resolvedIsLive(),
