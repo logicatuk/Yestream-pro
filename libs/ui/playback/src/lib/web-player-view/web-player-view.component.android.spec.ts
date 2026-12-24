@@ -110,17 +110,17 @@ describe('returning from the Android live player', () => {
                 .textContent;
         translate.setTranslation('en', {
             PLAYBACK_DIAGNOSTICS: {
-                ACTION_TRY_BUILT_IN_PLAYER: 'Try built-in player',
+                ACTION_TRY_BUILT_IN_PLAYER: 'Fullscreen',
             },
         });
         translate.setTranslation('fr', {
             PLAYBACK_DIAGNOSTICS: {
-                ACTION_TRY_BUILT_IN_PLAYER: 'Essayer le lecteur intégré',
+                ACTION_TRY_BUILT_IN_PLAYER: 'Plein écran',
             },
         });
         await firstValueFrom(translate.use('en'));
         fixture.detectChanges();
-        expect(open()).toContain('Try built-in player');
+        expect(open()).toContain('Fullscreen');
         await firstValueFrom(translate.use('fr'));
         fixture.detectChanges();
         expect(open()).toContain('Essayer le lecteur intégré');
