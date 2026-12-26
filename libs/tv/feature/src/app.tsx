@@ -35,10 +35,17 @@ import { PersonPage } from './person-page';
 import { ExitDialog } from './exit-dialog';
 import type { FilmographyMemory } from './use-filmography-search';
 export function TvApp() {
+    const isVega =
+        typeof document !== 'undefined' &&
+        Boolean(
+            document.querySelector(
+                'meta[name="yestream-tv-runtime"][content="vega"]'
+            )
+        );
     const [bootState, setBootState] = useState<TvBootState>(() => ({
-        bootView: 'loading',
+        bootView: isVega ? 'home' : 'loading',
         registration: loadStoredTvRegistration(),
-        playlistsLocked: true,
+        playlistsLocked: !isVega,
     }));
     const [dismissedBanner, setDismissedBanner] = useState(false);
     const [dismissedRestoreToast, setDismissedRestoreToast] = useState(false);
@@ -47,13 +54,23 @@ export function TvApp() {
         let mounted = true;
         void registerTvSession().then((next) => {
             if (mounted) {
-                setBootState(next);
+                setBootState(
+                    isVega
+                        ? {
+                              ...next,
+                              bootView: 'home',
+                              playlistsLocked: false,
+                              conflictBanner: null,
+                              autoRestoreNotice: null,
+                          }
+                        : next
+                );
             }
         });
         return () => {
             mounted = false;
         };
-    }, []);
+    }, [isVega]);
 
     useEffect(() => {
         if (!bootState.autoRestoreNotice || dismissedRestoreToast) return;
@@ -61,7 +78,7 @@ export function TvApp() {
         return () => clearTimeout(timer);
     }, [bootState.autoRestoreNotice, dismissedRestoreToast]);
 
-    if (bootState.bootView !== 'home') {
+    if (!isVega && bootState.bootView !== 'home') {
         return <TvDeviceGate bootState={bootState} onStateChange={setBootState} />;
     }
 

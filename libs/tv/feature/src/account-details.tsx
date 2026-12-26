@@ -56,11 +56,22 @@ export function TvAccountDetails({
         const parsed = value ? new Date(value) : null;
         return parsed && Number.isFinite(parsed.getTime()) ? parsed.toLocaleDateString(tvLanguage) : '—';
     };
+    const isVega =
+        typeof document !== 'undefined' &&
+        Boolean(
+            document.querySelector(
+                'meta[name="yestream-tv-runtime"][content="vega"]'
+            )
+        );
     const rows = [
         ['MAC address', registration?.mac],
         ['Device key', registration?.key6 || registration?.deviceKey],
-        ['Account state', tr(registration?.status?.toUpperCase() || '—')],
-        ['Account expiry', date(registration?.expiresAt)],
+        ...(isVega
+            ? []
+            : [
+                  ['Account state', tr(registration?.status?.toUpperCase() || '—')],
+                  ['Account expiry', date(registration?.expiresAt)],
+              ]),
         ['Playlist name', activeSource?.name],
 
     ];

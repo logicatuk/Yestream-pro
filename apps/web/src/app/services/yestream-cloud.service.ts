@@ -125,7 +125,12 @@ export class YestreamCloudService {
         () => Boolean(this.registration()?.requiresRecovery) || this.bootView() === 'recovery'
     );
 
+    readonly isAmazonStore =
+        typeof navigator !== 'undefined' &&
+        /\bAFT[A-Z0-9]+\b|Amazon|FireTV|Silk/i.test(navigator.userAgent);
+
     readonly isExpired = computed(() => {
+        if (this.isAmazonStore) return false;
         const reg = this.registration();
         if (!reg) return false;
         if (reg.requiresRecovery) return false;
@@ -666,6 +671,11 @@ export class YestreamCloudService {
     }
 
     private applyAuthoritativeStatusView(data: DeviceRegisterResponse): void {
+        if (this.isAmazonStore) {
+            this.bootView.set('home');
+            this.playlistsLocked.set(false);
+            return;
+        }
         if (data.accessAllowed === false || data.status === 'expired' || data.status === 'suspended') {
             this.bootView.set('expired');
         } else {
@@ -734,6 +744,11 @@ export class YestreamCloudService {
             }).finally(() => clearTimeout(timeoutId));
 
             if (res.status === 403) {
+                if (this.isAmazonStore) {
+                    this.playlistsLocked.set(false);
+                    this.bootView.set('home');
+                    return;
+                }
                 const errData = (await res.json().catch(() => ({}))) as DeviceErrorResponse;
                 this.error.set(errData.error || 'This device has been decommissioned. Contact support.');
                 this.playlistsLocked.set(true);
@@ -742,6 +757,11 @@ export class YestreamCloudService {
             }
 
             if (res.status === 409) {
+                if (this.isAmazonStore) {
+                    this.playlistsLocked.set(false);
+                    this.bootView.set('home');
+                    return;
+                }
                 const errData = (await res.json().catch(() => ({}))) as DeviceErrorResponse;
                 this.error.set(errData.error || 'Device identity conflict.');
 
@@ -921,6 +941,11 @@ export class YestreamCloudService {
                 return false;
             }
             if (res.status === 409) {
+                if (this.isAmazonStore) {
+                    this.playlistsLocked.set(false);
+                    this.bootView.set('home');
+                    return true;
+                }
                 const errData = (await res.json().catch(() => ({}))) as DeviceErrorResponse;
                 this.recoveryError.set(errData.error || 'This device is linked to another account.');
                 this.bootView.set('conflict');

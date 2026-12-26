@@ -30,7 +30,8 @@ import { XtreamApiService, XtreamStore, XtreamAccountInfo } from '@iptvnator/por
                 <p>{{ 'YESTREAM.ACCOUNT_DEVICE_SUBTITLE' | translate }}</p>
             </header>
 
-            <!-- License & Device Card -->
+            <!-- License & Device Card (hidden on Amazon builds) -->
+            @if (!isAmazonStore) {
             <section class="settings-section">
                 <div class="settings-section__header">
                     <h3>{{ 'YESTREAM.SUBSCRIPTION_LICENSE' | translate }}</h3>
@@ -130,6 +131,7 @@ import { XtreamApiService, XtreamStore, XtreamAccountInfo } from '@iptvnator/por
                     </div>
                 </div>
             </section>
+            }
 
             <!-- Active IPTV Provider Details -->
             <section class="settings-section">
@@ -876,6 +878,10 @@ export class SettingsAccountSectionComponent {
     readonly ownerLockError = computed(() =>
         this.cloud?.ownerLockError ? this.cloud.ownerLockError() : null
     );
+    readonly isAmazonStore =
+        typeof navigator !== 'undefined' &&
+        /\bAFT[A-Z0-9]+\b|Amazon|FireTV|Silk/i.test(navigator.userAgent);
+
     readonly planName = computed(() => {
         const verifying = this.cloud?.verifying ? this.cloud.verifying() : false;
         const plan = this.cloud?.plan ? this.cloud.plan() : '';
