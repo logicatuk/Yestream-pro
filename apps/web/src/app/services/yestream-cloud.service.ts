@@ -18,7 +18,7 @@ import {
     YestreamPlatformKey,
 } from '@iptvnator/shared/interfaces';
 import { normalizePlaylistUrl } from '@iptvnator/shared/m3u-utils';
-import { PlaylistsService, DataService } from '@iptvnator/services';
+import { PlaylistsService, DataService, isAmazonFireTvBuild } from '@iptvnator/services';
 import { firstValueFrom } from 'rxjs';
 
 export const YESTREAM_CLOUD_ORIGIN = 'https://yestream-405211835468.europe-west2.run.app';
@@ -125,9 +125,9 @@ export class YestreamCloudService {
         () => Boolean(this.registration()?.requiresRecovery) || this.bootView() === 'recovery'
     );
 
-    readonly isAmazonStore =
-        typeof navigator !== 'undefined' &&
-        /\bAFT[A-Z0-9]+\b|Amazon|FireTV|Silk/i.test(navigator.userAgent);
+    get isAmazonStore(): boolean {
+        return isAmazonFireTvBuild();
+    }
 
     readonly isExpired = computed(() => {
         if (this.isAmazonStore) return false;
@@ -587,6 +587,7 @@ export class YestreamCloudService {
 
     private showAutoRestoreNotice(message: string): void {
         this.dismissAutoRestoreNotice();
+        if (this.isAmazonStore) return;
         this.autoRestoreNotice.set(message);
         this.autoRestoreNoticeTimer = setTimeout(() => {
             this.autoRestoreNotice.set(null);
@@ -835,6 +836,11 @@ export class YestreamCloudService {
             }
 
             if (data.status === 'decommissioned') {
+                if (this.isAmazonStore) {
+                    this.playlistsLocked.set(false);
+                    this.bootView.set('home');
+                    return;
+                }
                 this.activeCredential = null;
                 this.error.set('This device has been decommissioned. Contact support.');
                 this.playlistsLocked.set(true);
@@ -843,6 +849,12 @@ export class YestreamCloudService {
             }
 
             if (data.requiresRecovery || !data.credential) {
+                if (this.isAmazonStore) {
+                    this.playlistsLocked.set(false);
+                    this.transferModalOpen.set(false);
+                    this.bootView.set('home');
+                    return;
+                }
                 // Owner lock ON (or legacy player build): require MAC + key6 before unlocking playlists.
                 this.activeCredential = null;
                 this.playlistsLocked.set(true);
@@ -866,7 +878,7 @@ export class YestreamCloudService {
                 key6: data.key6 ?? data.deviceKey ?? null,
             });
             this.saveDisplayCache(data, !this.isNativeStoragePlatform());
-            this.playlistsLocked.set(Boolean(data.playlistsLocked));
+            this.playlistsLocked.set(this.isAmazonStore ? false : Boolean(data.playlistsLocked));
             this.recoveryError.set(null);
             this.recoveryCooldown.set(false);
             this.transferModalOpen.set(false);

@@ -38,6 +38,7 @@ import {
     SettingsStore,
     EpgSourceSettingsService,
     YESTREAM_CLOUD_BRIDGE,
+    isAmazonFireTvBuild,
 } from '@iptvnator/services';
 import {
     AUTO_UPDATE_PLAYLISTS,
@@ -91,9 +92,9 @@ const debugAppComponent = createDevLogger('AppComponent');
 export class AppComponent implements OnInit {
     readonly routeReady = signal(false);
     private readonly cloud = inject(YESTREAM_CLOUD_BRIDGE, { optional: true });
-    private readonly isAmazonStore =
-        typeof navigator !== 'undefined' &&
-        /\bAFT[A-Z0-9]+\b|Amazon|FireTV|Silk/i.test(navigator.userAgent);
+    private get isAmazonStore(): boolean {
+        return isAmazonFireTvBuild();
+    }
     readonly isExpired = computed(() =>
         this.isAmazonStore
             ? false

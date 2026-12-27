@@ -43,6 +43,9 @@ import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 
 import org.json.JSONObject;
+import org.tvshell.iptvnator.BuildConfig;
+
+import java.util.Collections;
 import org.tvshell.iptvnator.Prefs;
 import org.tvshell.iptvnator.R;
 import org.tvshell.iptvnator.ShellApp;
@@ -232,7 +235,11 @@ public class MainActivity extends Activity {
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setJavaScriptCanOpenWindowsAutomatically(false);
         String deviceModel = android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL;
-        s.setUserAgentString(s.getUserAgentString() + " Yestream/" + versionName() + " (" + (isTv ? "TV" : "Mobile") + "; " + deviceModel + ")");
+        String amazonSuffix = BuildConfig.IS_AMAZON_FIRE_TV ? " AmazonFireTV" : "";
+        s.setUserAgentString(s.getUserAgentString() + " Yestream/" + versionName() + " (" + (isTv ? "TV" : "Mobile") + "; " + deviceModel + ")" + amazonSuffix);
+        if (BuildConfig.IS_AMAZON_FIRE_TV && WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            WebViewCompat.addDocumentStartJavaScript(webView, "window.__yestreamAmazon=true;", Collections.singleton("*"));
+        }
         webView.setBackgroundColor(Color.BLACK);
         webView.setFocusable(true);
         webView.setFocusableInTouchMode(true);
@@ -284,6 +291,9 @@ public class MainActivity extends Activity {
 
             @Override
             public void onPageStarted(WebView view, String url, Bitmap favicon) {
+                if (BuildConfig.IS_AMAZON_FIRE_TV) {
+                    js("window.__yestreamAmazon=true;");
+                }
                 pendingNativePlaybackResult = null;
                 if (nativePlaybackId != null || !nativePlaybackCheckpoints.isEmpty()) {
                     nativePlaybackDocumentCurrent = false;
@@ -727,7 +737,8 @@ public class MainActivity extends Activity {
 
     private void updateNativePlaybackAvailability() {
         if (!pageReady) return;
-        js("window.iptvnatorAndroidPlaybackEnabled=" + prefs.nativePlayback()
+        String amazonFlag = BuildConfig.IS_AMAZON_FIRE_TV ? "window.__yestreamAmazon=true;" : "";
+        js(amazonFlag + "window.iptvnatorAndroidPlaybackEnabled=" + prefs.nativePlayback()
             + ";window.dispatchEvent(new Event('iptvnator:android-playback-availability'))");
     }
 

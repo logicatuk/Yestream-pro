@@ -48,3 +48,16 @@ export interface YestreamCloudBridge {
 export const YESTREAM_CLOUD_BRIDGE = new InjectionToken<YestreamCloudBridge>(
     'YESTREAM_CLOUD_BRIDGE'
 );
+
+export function isAmazonFireTvBuild(): boolean {
+    if (
+        typeof window !== 'undefined' &&
+        (window as { __yestreamAmazon?: boolean }).__yestreamAmazon === true
+    ) {
+        return true;
+    }
+    return (
+        typeof navigator !== 'undefined' &&
+        /\bAFT[A-Z0-9]+\b|Amazon|FireTV|Silk/i.test(navigator.userAgent)
+    );
+}

@@ -16,7 +16,7 @@ import { toDocumentLanguage } from '../services/document-language';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { Store } from '@ngrx/store';
 import { selectActivePlaylist } from '@iptvnator/m3u-state';
-import { YESTREAM_CLOUD_BRIDGE } from '@iptvnator/services';
+import { YESTREAM_CLOUD_BRIDGE, isAmazonFireTvBuild } from '@iptvnator/services';
 import { XtreamApiService, XtreamStore, XtreamAccountInfo } from '@iptvnator/portal/xtream/data-access';
 
 @Component({
@@ -878,9 +878,9 @@ export class SettingsAccountSectionComponent {
     readonly ownerLockError = computed(() =>
         this.cloud?.ownerLockError ? this.cloud.ownerLockError() : null
     );
-    readonly isAmazonStore =
-        typeof navigator !== 'undefined' &&
-        /\bAFT[A-Z0-9]+\b|Amazon|FireTV|Silk/i.test(navigator.userAgent);
+    get isAmazonStore(): boolean {
+        return isAmazonFireTvBuild();
+    }
 
     readonly planName = computed(() => {
         const verifying = this.cloud?.verifying ? this.cloud.verifying() : false;

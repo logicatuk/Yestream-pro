@@ -6,7 +6,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { QRCodeComponent } from 'angularx-qrcode';
 import { TranslateModule } from '@ngx-translate/core';
-import { YESTREAM_CLOUD_BRIDGE } from '@iptvnator/services';
+import { YESTREAM_CLOUD_BRIDGE, isAmazonFireTvBuild } from '@iptvnator/services';
 import {
     deviceActivationQrUrl,
     publicActivationPortal,
@@ -21,6 +21,7 @@ import {
     standalone: true,
     imports: [CommonModule, FormsModule, MatButtonModule, MatIconModule, QRCodeComponent, TranslateModule],
     template: `
+        @if (!isAmazonStore) {
         @if (autoRestoreNotice(); as restoreMsg) {
             <div class="restore-toast" role="status" aria-live="polite">
                 <div class="restore-toast__left">
@@ -454,6 +455,7 @@ import {
                     }
                 </div>
             </div>
+        }
         }
     `,
     styles: [`
@@ -1074,6 +1076,10 @@ import {
 export class YestreamExpiryGuardComponent {
     private readonly router = inject(Router);
     readonly cloud = inject(YESTREAM_CLOUD_BRIDGE, { optional: true }) as any;
+
+    get isAmazonStore(): boolean {
+        return isAmazonFireTvBuild();
+    }
 
     readonly bootView = computed(() => (this.cloud?.bootView ? this.cloud.bootView() : 'home'));
     readonly isExpired = computed(() => (this.cloud?.isExpired ? this.cloud.isExpired() : false));
