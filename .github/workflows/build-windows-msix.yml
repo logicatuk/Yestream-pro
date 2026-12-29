@@ -81,6 +81,8 @@ jobs:
           DISPLAY_NAME: ${{ inputs.display_name }}
         run: |
           set -euo pipefail
+          mkdir -p dist/apps/appx
+          cp -r apps/electron-backend/windows/appx/* dist/apps/appx/
           node tools/testing/electron/cache-electron-release.mjs win32 x64
           node --input-type=commonjs <<'NODE'
           const fs = require('node:fs');
@@ -93,6 +95,7 @@ jobs:
           const pkg = JSON.parse(fs.readFileSync('electron-builder.json', 'utf8'));
           pkg.productName = 'Yestream';
           pkg.win = pkg.win || {};
+          pkg.win.icon = 'apps/web/src/assets/icons/favicon.ico';
           pkg.win.target = [{ target: 'appx', arch: ['x64'] }];
           pkg.appx = {
             applicationId: 'YestreamTVMediaPlayer',
@@ -100,6 +103,7 @@ jobs:
             publisher: process.env.PUBLISHER,
             publisherDisplayName: escapeXml(process.env.PUBLISHER_DISPLAY_NAME),
             displayName: escapeXml(process.env.DISPLAY_NAME),
+            backgroundColor: '#0b1020',
             languages: ['en-US'],
             minVersion: '10.0.17763.0',
             maxVersionTested: '10.0.22621.0',
@@ -130,6 +134,27 @@ jobs:
           } else {
             Write-Host "No AppxManifest.xml found at $manifest"
           }
+
+      - name: Verify no default Electron tile icons in APPX
+        shell: bash
+        run: |
+          set -euo pipefail
+          APPX=$(find dist/executables -maxdepth 1 \( -name '*.appx' -o -name '*.msix' \) | head -n 1)
+          test -n "$APPX"
+          python3 - "$APPX" <<'PY'
+          import sys, zipfile
+          path = sys.argv[1]
+          with zipfile.ZipFile(path) as z:
+              names = z.namelist()
+              sample = [n for n in names if 'SampleAppx' in n]
+              if sample:
+                  raise SystemExit(f"ERROR: Default Electron SampleAppx icons found: {sample}")
+              assets = [n for n in names if n.startswith('assets/') and n.endswith('.png')]
+              print(f"Verified {len(assets)} custom Appx PNG assets, 0 SampleAppx default icons.")
+              for req in ['StoreLogo', 'Square44x44Logo', 'Square150x150Logo', 'Wide310x150Logo']:
+                  if not any(req in a for a in assets):
+                      raise SystemExit(f"ERROR: Missing required Appx asset matching {req}")
+          PY
 
       - name: Create .msixbundle with Windows SDK makeappx
         shell: pwsh
