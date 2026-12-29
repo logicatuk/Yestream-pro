@@ -1059,6 +1059,11 @@
 
     /** Back button. Returns true when consumed by the page. */
     api.back = function () {
+        if (window.__yestreamExitDialogOpen) {
+            window.__yestreamExitDialogOpen = false;
+            native('exitApp');
+            return true;
+        }
         var active = document.activeElement;
         // Open overlay (dialog, menu, select panel, bottom sheet, popover): Escape closes it.
         var pane = document.querySelector('.cdk-overlay-pane [role="dialog"],.cdk-overlay-pane [role="menu"],.cdk-overlay-pane [role="listbox"],.cdk-overlay-pane mat-bottom-sheet-container,.cdk-overlay-pane .mat-mdc-autocomplete-panel');

@@ -23,7 +23,7 @@ android {
         // CI derives this from the commit time (minutes since the epoch) so every published
         // APK upgrades the previous one, whichever repository built it. Local builds: 1.
         versionCode = Integer.parseInt(System.getenv('TVSHELL_VERSION_CODE') ?: '1')
-        versionName '0.1.13'
+        versionName '0.1.14'
         buildConfigField "boolean", "IS_AMAZON_FIRE_TV", "${fireTv}"
         manifestPlaceholders = [
             launcherIcon: fireTv ? '@drawable/yestream_fire_tv_tile' : '@mipmap/ic_launcher',

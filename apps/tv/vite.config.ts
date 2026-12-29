@@ -41,7 +41,10 @@ function transpileUnicodeRegex(src: string): string {
 export default defineConfig({
     root: resolve(workspace, 'apps/tv'),
     base: './',
-    define: { __TV_BUILD_INFO__: JSON.stringify(tvBuildInfo(workspace)) },
+    define: {
+        __TV_BUILD_INFO__: JSON.stringify(tvBuildInfo(workspace)),
+        __VEGA_FREE__: JSON.stringify(process.env['YESTREAM_VEGA_FREE'] === '1'),
+    },
     plugins: [
         preact({ devToolsEnabled: false }),
         {

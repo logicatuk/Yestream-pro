@@ -311,6 +311,7 @@ export function useTv(video: { current: HTMLVideoElement | null }) {
     function back() {
         if (exitOpen) {
             setExitOpen(false);
+            platformBack();
             return;
         }
         if (fullscreen) {

@@ -34,14 +34,19 @@ import { useTvRemote } from './use-tv-remote';
 import { PersonPage } from './person-page';
 import { ExitDialog } from './exit-dialog';
 import type { FilmographyMemory } from './use-filmography-search';
+
+declare const __VEGA_FREE__: boolean;
+const VEGA_FREE_BUILD = typeof __VEGA_FREE__ !== 'undefined' && __VEGA_FREE__;
+
 export function TvApp() {
     const isVega =
-        typeof document !== 'undefined' &&
-        Boolean(
-            document.querySelector(
-                'meta[name="yestream-tv-runtime"][content="vega"]'
-            )
-        );
+        VEGA_FREE_BUILD ||
+        (typeof document !== 'undefined' &&
+            Boolean(
+                document.querySelector(
+                    'meta[name="yestream-tv-runtime"][content="vega"]'
+                )
+            ));
     const [bootState, setBootState] = useState<TvBootState>(() => ({
         bootView: isVega ? 'home' : 'loading',
         registration: loadStoredTvRegistration(),
@@ -78,7 +83,7 @@ export function TvApp() {
         return () => clearTimeout(timer);
     }, [bootState.autoRestoreNotice, dismissedRestoreToast]);
 
-    if (!isVega && bootState.bootView !== 'home') {
+    if (!VEGA_FREE_BUILD && !isVega && bootState.bootView !== 'home') {
         return <TvDeviceGate bootState={bootState} onStateChange={setBootState} />;
     }
 

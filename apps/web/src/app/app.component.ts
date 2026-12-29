@@ -238,10 +238,14 @@ export class AppComponent implements OnInit {
     }
 
     private openExitConfirmation(
-        win: Window & { TvShell?: { postMessage(message: string): void } }
+        win: Window & {
+            TvShell?: { postMessage(message: string): void };
+            __yestreamExitDialogOpen?: boolean;
+        }
     ): void {
         if (this.exitDialogOpen) return;
         this.exitDialogOpen = true;
+        win.__yestreamExitDialogOpen = true;
         void this.dialogService
             .openConfirmDialog({
                 title: 'Exit Yestream?',
@@ -250,6 +254,7 @@ export class AppComponent implements OnInit {
                 confirmLabel: 'Exit',
                 cancelLabel: 'Cancel',
                 onConfirm: () => {
+                    win.__yestreamExitDialogOpen = false;
                     if (typeof win.TvShell?.postMessage === 'function') {
                         win.TvShell.postMessage(JSON.stringify(['exitApp']));
                     } else {
@@ -258,10 +263,12 @@ export class AppComponent implements OnInit {
                 },
                 onClose: () => {
                     this.exitDialogOpen = false;
+                    win.__yestreamExitDialogOpen = false;
                 },
             })
             .catch(() => {
                 this.exitDialogOpen = false;
+                win.__yestreamExitDialogOpen = false;
             });
     }
 

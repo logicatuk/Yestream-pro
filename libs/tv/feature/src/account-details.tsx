@@ -82,6 +82,7 @@ export function TvAccountDetails({
                 {rows.map(([label, value]) => <div key={label}><dt>{tr(label || '')}</dt><dd>{value || '—'}</dd></div>)}
                 <div><dt>{tr('Playlist expiry')}</dt><dd><PlaylistStatus source={activeSource} /></dd></div>
             </dl>
+            {!isVega && (
             <div class="tv-security-row">
                 <div>
                     <strong>{tr('Lock my device')}</strong>
@@ -95,6 +96,7 @@ export function TvAccountDetails({
                 </button>
                 {lockError && <p role="alert">{tr(lockError)}</p>}
             </div>
+            )}
         </section>
     );
 }
