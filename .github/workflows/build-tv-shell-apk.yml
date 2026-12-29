@@ -282,13 +282,13 @@ jobs:
       contents: write
     steps:
       - name: Download the APK
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: ${{ needs.build.outputs.apk_name }}
           path: dist
 
       - name: Download Fire TV APK
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: yestream-fire-tv-${{ needs.build.outputs.apk_version }}.apk
           path: dist
